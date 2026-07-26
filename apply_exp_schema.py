@@ -3,8 +3,8 @@ to use (Postgres via DATABASE_URL, or the SQLite dev fallback).
 
 Run it from the repo root, in the same environment your app runs in:
 
-    python apply_exp_schema.py
-    # or, if you use pipenv:   pipenv run python apply_exp_schema.py
+    python apply_exp_schema.pypipenv run python apply_exp_schema.py
+    # or, if you use pipenv:   
 
 Safe to run more than once — it only creates what's missing.
 """

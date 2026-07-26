@@ -26,6 +26,7 @@ import {
 } from "react-icons/fi";
 
 import { EventModal } from "./EventModal";
+import { ExpBar } from "./ExpBar";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 // Tanda 7D — señal de sesión basada en el user persistido (el JWT vive
 // en una cookie httpOnly).
@@ -695,6 +696,10 @@ export const BottomNavbar = () => {
                   </div>
                 )}
               </div>
+
+              {/* EXP — connection points level bar. Self-contained: fetches
+                  /exp/me itself and always renders (level 1 · 0/40 by default). */}
+              <ExpBar />
 
               {/* STATS */}
               <Row className="g-2 mb-4">
