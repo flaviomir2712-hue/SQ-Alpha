@@ -24,7 +24,7 @@ const FILTER_DAYS_KEY       = "sq_map_filter_days";
 const FILTER_VISIBILITY_KEY = "sq_map_filter_visibility";
 const FILTER_STATUS_KEY     = "sq_map_filter_status";
 
-const VALID_VISIBILITY = new Set(["all", "public", "private"]);
+const VALID_VISIBILITY = new Set(["all", "friends", "public", "private"]);
 const VALID_STATUS     = new Set(["all", "going", "maybe", "not_going", "pending", "created"]);
 
 const readStoredFilter = () => {
@@ -237,7 +237,7 @@ export default function storeReducer(store, action = {}) {
       return { ...store, mapFilterDays: safe };
     }
 
-    // payload: "all" | "public" | "private"
+    // payload: "all" | "friends" | "public" | "private"
     case "set_map_filter_visibility": {
       const v = VALID_VISIBILITY.has(action.payload) ? action.payload : "all";
       writeStoredVisibility(v);

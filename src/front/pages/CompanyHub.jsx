@@ -96,6 +96,8 @@ export const CompanyHub = () => {
       setError(null);
       try {
         const data = await api.get("/manage/scope");
+        // Nothing to manage (personal account, no team) → the explainer.
+        if (data.type === "none") { setNotPro(true); return; }
         setScopeType(data.type);
         if (data.type === "business") {
           const list = Array.isArray(data.businesses) ? data.businesses : [];

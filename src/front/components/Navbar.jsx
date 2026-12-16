@@ -76,6 +76,7 @@ const MAP_FILTER_TIME_OPTIONS = [
 
 const MAP_FILTER_VISIBILITY_OPTIONS = [
     { value: "all",     label: "All",     icon: <FiGlobe size={14} /> },
+    { value: "friends", label: "Friends", icon: <FiUsers size={14} /> },
     { value: "public",  label: "Public",  icon: <FiGlobe size={14} /> },
     { value: "private", label: "Private", icon: <FiLock  size={14} /> },
 ];

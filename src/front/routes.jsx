@@ -65,8 +65,9 @@ export const router = createBrowserRouter(
           routed here instead. */}
       <Route path="/discover" element={<Discover />} />
       {/* Phase 5a — hub de gestión (business / influencer). La entrada del
-          navbar está gateada por account_type; el backend devuelve 403
-          not_pro_account a cuentas person. */}
+          navbar está gateada por account_type; a una cuenta person sin
+          equipo, /manage/scope le responde type "none" (code
+          not_pro_account) y CompanyHub muestra la explicación. */}
       <Route path="/manage" element={<CompanyHub />} />
       {/* Phase 5b — destino del enlace de invitación a un equipo. */}
       <Route path="/team/invite/:token" element={<TeamInvite />} />

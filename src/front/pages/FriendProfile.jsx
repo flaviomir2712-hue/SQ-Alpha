@@ -1,39 +1,35 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   Container,
-  Row,
-  Col,
-  Card,
   Button,
   Badge,
   Spinner,
   Alert,
-  ProgressBar,
   Modal,
+  Dropdown,
 } from "react-bootstrap";
 import {
   FiArrowLeft,
-  FiCalendar,
-  FiUsers,
-  FiActivity,
-  FiMapPin,
-  FiPhone,
-  FiMail,
   FiUserPlus,
   FiUserCheck,
   FiUserX,
   FiTrash2,
   FiClock,
-  FiZap,
   FiMessageSquare,
   FiStar,
+  FiPlus,
+  FiMoreHorizontal,
 } from "react-icons/fi";
 
 // =============================================================
 // INLINE API HELPERS
 // =============================================================
 import { api } from "../services/api";
+import { EventModal } from "../components/EventModal";
+import {
+  ProfileStyles, ExpRing, ActivityChip, InlineStats, LastEventCard, InviteSheet,
+} from "../components/ProfileParts";
 
 
 
@@ -74,54 +70,11 @@ const PROFILE_CSS = `
   color: #e9ecef;
   padding-top: 80px;
 }
-.profile-card {
-  background: #161922;
-  border: 1px solid #262a36;
-  border-radius: 14px;
-  color: #e9ecef;
-}
-.profile-stat-box {
-  background: #0f111a;
-  border: 1px solid #262a36;
-  border-radius: 12px;
-  padding: 1rem;
-  text-align: center;
-}
-.profile-stat-box .stat-value { font-size: 1.6rem; font-weight: 700; color: #fff; }
-.profile-stat-box .stat-label {
-  font-size: 0.78rem;
-  color: #adb5bd;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.profile-hero-avatar {
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  border: 4px solid #6366f1;
-  object-fit: cover;
-  background: #0f111a;
-}
-.profile-hero-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 3rem;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-}
-.activity-bar .progress { background: #0f111a; height: 14px; border-radius: 10px; }
-.activity-bar .progress-bar { background: linear-gradient(90deg, #6366f1, #ec4899); }
-.info-line { color: #adb5bd; }
-.info-line svg { color: #6366f1; }
-
-/* Tanda 7C — Reward por actividad: el aro del avatar del amigo refleja
-   su nivel. Misma paleta que el Badge del activity bar (levelColor):
-   secondary → gris, info → cian, success → verde. */
-.profile-hero-avatar.level-low    { border-color: #6c757d; }
-.profile-hero-avatar.level-active { border-color: #22d3ee; box-shadow: 0 0 14px rgba(34, 211, 238, 0.35); }
-.profile-hero-avatar.level-very   { border-color: #22c55e; box-shadow: 0 0 16px rgba(34, 197, 94, 0.45); }
+.fp-dots { color: #adb5bd !important; padding: 2px 6px !important; text-decoration: none; }
+.fp-dots::after { display: none; }
+.fp-together { font-size: 0.92rem; margin-top: 8px; }
+.fp-together b { font-size: 1.15rem; color: #fff; }
+.fp-together span { color: #9aa0b4; }
 `;
 
 // =============================================================
@@ -141,20 +94,6 @@ const fullName = (user) => {
   return n || user.username || "(no name)";
 };
 
-const levelColor = (level) => {
-  if (level === "Very active") return "success";
-  if (level === "Active") return "info";
-  return "secondary";
-};
-
-// Tanda 7C — clase CSS del aro-reward del avatar según nivel de actividad.
-// Mapea 1:1 con los strings que devuelve el backend (_compute_stats).
-const levelRingClass = (level) => {
-  if (level === "Very active") return "level-very";
-  if (level === "Active") return "level-active";
-  return "level-low";
-};
-
 // =============================================================
 // MAIN
 // =============================================================
@@ -168,6 +107,9 @@ export const FriendProfile = () => {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  // Profile D — the "Invite <friend> to…" list and the New plan modal.
+  const [showInvite, setShowInvite] = useState(false);
+  const [newPlanOpen, setNewPlanOpen] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -183,6 +125,7 @@ export const FriendProfile = () => {
   };
 
   useEffect(() => {
+    setShowInvite(false);
     reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -289,26 +232,8 @@ export const FriendProfile = () => {
 
     if (status === "self") return null;
 
-    if (status === "accepted") {
-      return (
-        <div className="d-flex gap-2 flex-wrap">
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={handleMessage}
-          >
-            <FiMessageSquare className="me-1" /> Message
-          </Button>
-          <Button
-            variant="outline-danger"
-            disabled={busy}
-            onClick={() => setConfirmRemove(true)}
-          >
-            <FiTrash2 className="me-1" /> Remove friend
-          </Button>
-        </div>
-      );
-    }
+    // Friends get Invite + Message (and Remove in the ⋯ menu) instead.
+    if (status === "accepted") return null;
 
     if (status === "pending" && dir === "outgoing") {
       return (
@@ -340,210 +265,151 @@ export const FriendProfile = () => {
   };
 
   const stats = profile?.stats;
+  const isFriend = profile?.friendship_status === "accepted";
+  const name = profile ? fullName(profile) : "";
+  const handle = profile
+    ? [profile.username && name !== profile.username ? `@${profile.username}` : null, profile.city]
+        .filter(Boolean).join(" · ")
+    : "";
+  const shortName = profile?.first_name || profile?.username || "them";
 
   return (
     <div className="friend-profile-page">
       <style>{PROFILE_CSS}</style>
+      <ProfileStyles />
 
       <Container className="py-5">
-        {/* BACK BUTTON */}
-        <div className="mb-3">
-          <Button
-            variant="outline-light"
-            size="sm"
-            onClick={() => navigate(-1)}
-          >
-            <FiArrowLeft className="me-1" /> Back
-          </Button>{" "}
-          <Link to="/friends" className="text-decoration-none ms-2 small text-secondary">
-            or back to Friends
-          </Link>
-        </div>
-
-        {toast && <Alert variant={toast.variant}>{toast.text}</Alert>}
-        {error && (
-          <Alert variant="danger" onClose={() => setError(null)} dismissible>
-            {error}
-          </Alert>
-        )}
-
-        {loading && (
-          <div className="text-center py-5 text-secondary">
-            <Spinner animation="border" />
+        <div className="pd-wrap">
+          {/* TOP BAR — back, and for friends a ⋯ menu holding Remove friend */}
+          <div className="d-flex align-items-center justify-content-between mb-3">
+            <Button variant="outline-light" size="sm" onClick={() => navigate(-1)}>
+              <FiArrowLeft className="me-1" /> Back
+            </Button>
+            {isFriend && (
+              <Dropdown align="end">
+                <Dropdown.Toggle variant="link" className="fp-dots" aria-label="More options">
+                  <FiMoreHorizontal size={22} />
+                </Dropdown.Toggle>
+                <Dropdown.Menu variant="dark">
+                  <Dropdown.Item className="text-danger" onClick={() => setConfirmRemove(true)}>
+                    <FiTrash2 className="me-2" /> Remove friend
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
+            )}
           </div>
-        )}
 
-        {!loading && profile && (
-          <>
-            {/* HERO */}
-            <Card className="profile-card mb-4">
-              <Card.Body>
-                <Row className="align-items-center g-4">
-                  <Col xs={12} md="auto" className="text-center">
-                    {/* Tanda 7C — el aro del avatar muestra la reward de
-                        actividad del amigo. */}
-                    {profile.profile_picture_url ? (
-                      <img
-                        src={profile.profile_picture_url}
-                        alt="profile"
-                        className={`profile-hero-avatar ${levelRingClass(stats?.activity_level)}`}
-                        onError={(e) => { e.target.style.display = "none"; }}
-                      />
-                    ) : (
-                      <div className={`profile-hero-avatar profile-hero-fallback ${levelRingClass(stats?.activity_level)}`}>
-                        {initials(profile)}
-                      </div>
-                    )}
-                  </Col>
-                  <Col>
-                    <h1 className="text-light mb-1">{fullName(profile)}</h1>
-                    {profile.username && (
-                      <div className="text-secondary mb-2">@{profile.username}</div>
-                    )}
+          {toast && <Alert variant={toast.variant}>{toast.text}</Alert>}
+          {error && (
+            <Alert variant="danger" onClose={() => setError(null)} dismissible>
+              {error}
+            </Alert>
+          )}
 
-                    {/* Friend's OWN level + our relationship EXP. */}
-                    {profile.exp && (
-                      <div className="mb-3" style={{ maxWidth: 340 }}>
-                        <div className="d-flex justify-content-between align-items-center mb-1">
-                          <span style={{ fontSize: "0.75rem", letterSpacing: "0.06em", textTransform: "uppercase", color: "#9aa0b4", fontWeight: 600 }}>
-                            <FiZap size={12} className="me-1" />
-                            LvL {profile.exp.level} — Exp {profile.exp.progress_in_level}/{profile.exp.level_needs}
-                          </span>
-                        </div>
-                        <div style={{ position: "relative", height: 10, borderRadius: 999, background: "#0b0d12", overflow: "hidden", border: "1px solid #262a36" }}>
-                          <div style={{
-                            position: "absolute", left: 0, top: 0, bottom: 0,
-                            width: `${Math.min(100, (profile.exp.progress_in_level / Math.max(1, profile.exp.level_needs)) * 100)}%`,
-                            background: "linear-gradient(90deg,#6366f1,#ec4899)",
-                          }} />
-                        </div>
-                      </div>
-                    )}
-                    {profile.exp_with_you != null && (
-                      <div className="mb-2">
-                        <span style={{
-                          display: "inline-flex", alignItems: "center", gap: 6,
-                          background: "linear-gradient(135deg,#6366f1,#ec4899)", color: "#fff",
-                          borderRadius: 999, padding: "3px 12px", fontSize: "0.8rem", fontWeight: 700,
-                        }}>
-                          <FiZap size={13} /> {profile.exp_with_you} EXP together
-                        </span>
-                      </div>
-                    )}
+          {loading && (
+            <div className="text-center py-5 text-secondary">
+              <Spinner animation="border" />
+            </div>
+          )}
 
-                    {/* Premium cosmetics — visible to friends/viewers. */}
-                    {(profile.is_pro || profile.is_premium || (profile.premium_coins || 0) > 0) && (
-                      <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                        {profile.is_pro && (
-                          <Badge bg="warning" text="dark">
-                            <FiStar style={{ verticalAlign: "-2px" }} /> Pro
-                          </Badge>
-                        )}
-                        {profile.is_premium && (
-                          <Badge bg="warning" text="dark">
-                            <FiStar style={{ verticalAlign: "-2px" }} /> Premium
-                          </Badge>
-                        )}
-                        {(profile.premium_coins || 0) > 0 && (
-                          <span
-                            title="Premium coins"
-                            style={{
-                              display: "inline-flex", alignItems: "center", gap: "0.25rem",
-                              fontWeight: 700, color: "#f5d678",
-                              background: "#1c1708", border: "1px solid #4a3a1f",
-                              borderRadius: "999px", padding: "0.1rem 0.55rem", fontSize: "0.85rem",
-                            }}
-                          >
-                            <FiStar style={{ color: "#f5b301" }} /> {profile.premium_coins}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {profile.bio && (
-                      <p className="text-light mb-3">{profile.bio}</p>
-                    )}
-
-                    <div className="d-flex flex-wrap gap-3 small info-line mb-3">
-                      {profile.city && (
-                        <span><FiMapPin className="me-1" />{profile.city}</span>
-                      )}
-                      {/* RGPD: NO mostramos el email de OTRO usuario.
-                          Esto era scraping-friendly + violación directa
-                          de protección de datos personales. El email
-                          es un dato identificable y NUNCA debe aparecer
-                          en un perfil ajeno. El teléfono también se ha
-                          quitado por la misma razón (PII sensible). */}
-                      {/* phone también queda fuera por RGPD; si en el
-                          futuro queréis mostrarlo, que el dueño del
-                          perfil pueda hacer opt-in en su configuración */}
-                    </div>
-
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      {profile.friendship_status === "accepted" && (
-                        <Badge bg="success">Friends</Badge>
-                      )}
-                      {profile.friendship_status === "pending" && (
-                        <Badge bg="warning" text="dark">
-                          {profile.friendship_direction === "outgoing"
-                            ? "Request sent"
-                            : "Awaiting your reply"}
-                        </Badge>
-                      )}
-                      {profile.friendship_status === "refused" && (
-                        <Badge bg="secondary">Previously refused</Badge>
-                      )}
-                      {renderActionButton()}
-                    </div>
-                  </Col>
-                </Row>
-              </Card.Body>
-            </Card>
-
-            {/* STATS */}
-            <Row className="g-3 mb-4">
-              <Col xs={6} md={4}>
-                <div className="profile-stat-box">
-                  <FiCalendar size={22} className="text-info mb-1" />
-                  <div className="stat-value">{stats?.events_created_count ?? 0}</div>
-                  <div className="stat-label">Created</div>
-                </div>
-              </Col>
-              <Col xs={6} md={4}>
-                <div className="profile-stat-box">
-                  <FiUsers size={22} className="text-warning mb-1" />
-                  <div className="stat-value">{stats?.events_participated_count ?? 0}</div>
-                  <div className="stat-label">Participated</div>
-                </div>
-              </Col>
-              <Col xs={12} md={4}>
-                <div className="profile-stat-box">
-                  <FiActivity size={22} className="text-success mb-1" />
-                  <div className="stat-value">{stats?.activity_avg_per_week ?? 0}</div>
-                  <div className="stat-label">Events / week</div>
-                </div>
-              </Col>
-            </Row>
-
-            {/* ACTIVITY BAR */}
-            <Card className="profile-card mb-4">
-              <Card.Body className="activity-bar">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <span className="small text-secondary text-uppercase fw-semibold">
-                    Activity
+          {!loading && profile && (
+            <>
+              {/* HERO — the same pieces as "My profile" (ProfileParts) */}
+              <ExpRing
+                pictureUrl={profile.profile_picture_url}
+                fallback={initials(profile)}
+                exp={profile.exp}
+              />
+              <div className="pd-name">{name}</div>
+              {handle && <div className="pd-handle">{handle}</div>}
+              <div className="pd-chips">
+                <ActivityChip level={stats?.activity_level} />
+                {profile.is_pro && <span className="pd-chip pd-pro"><FiStar /> Pro</span>}
+                {profile.is_premium && <span className="pd-chip pd-pro"><FiStar /> Premium</span>}
+                {(profile.premium_coins || 0) > 0 && (
+                  <span className="pd-chip pd-pro" title="Premium coins">
+                    <FiStar /> {profile.premium_coins}
                   </span>
-                  <Badge bg={levelColor(stats?.activity_level)}>
-                    {stats?.activity_level ?? "—"}
-                  </Badge>
+                )}
+              </div>
+              {profile.bio && <p className="pd-bio">{profile.bio}</p>}
+              {/* RGPD: never another user's email or phone on their page. */}
+
+              <InlineStats stats={stats} />
+
+              {/* ACTIONS — friends: Invite + Message. Others: the request flow. */}
+              {isFriend ? (
+                <>
+                  <div className="pd-actions">
+                    <Button
+                      className="pd-btn-grad"
+                      disabled={busy}
+                      onClick={() => setShowInvite((v) => !v)}
+                      aria-expanded={showInvite}
+                    >
+                      <FiPlus className="me-1" /> Invite
+                    </Button>
+                    <Button variant="outline-light" disabled={busy} onClick={handleMessage}>
+                      <FiMessageSquare className="me-1" /> Message
+                    </Button>
+                  </div>
+                  {showInvite && (
+                    <InviteSheet
+                      friendId={profile.id}
+                      friendName={shortName}
+                      onNewPlan={() => { setShowInvite(false); setNewPlanOpen(true); }}
+                    />
+                  )}
+
+                  <div className="pd-card">
+                    <div className="pd-card-head">
+                      <span className="pd-label">You &amp; {shortName}</span>
+                      <span className="pd-chip pd-fr"><FiUserCheck /> Friends</span>
+                    </div>
+                    <div className="fp-together">
+                      <b>{profile.exp_with_you ?? 0}</b> <span>EXP together</span>
+                    </div>
+                    <LastEventCard
+                      bare
+                      label="Last event together"
+                      event={profile.last_event_together}
+                      emptyText={`No events together yet. Invite ${shortName} to one.`}
+                    />
+                  </div>
+                </>
+              ) : profile.friendship_status !== "self" && (
+                <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap mt-3">
+                  {profile.friendship_status === "pending" && (
+                    <Badge bg="warning" text="dark">
+                      {profile.friendship_direction === "outgoing"
+                        ? "Request sent"
+                        : "Awaiting your reply"}
+                    </Badge>
+                  )}
+                  {profile.friendship_status === "refused" && (
+                    <Badge bg="secondary">Previously refused</Badge>
+                  )}
+                  {renderActionButton()}
                 </div>
-                <ProgressBar now={stats?.activity_percent ?? 0} />
-                <div className="small text-secondary mt-1">
-                  Last 4 weeks · {stats?.events_participated_count ?? 0} total events
-                </div>
-              </Card.Body>
-            </Card>
-          </>
-        )}
+              )}
+            </>
+          )}
+        </div>
       </Container>
+
+      {/* NEW PLAN WITH THIS FRIEND — Create Event with them already picked */}
+      <EventModal
+        show={newPlanOpen}
+        onHide={() => setNewPlanOpen(false)}
+        eventId={null}
+        prefillCoords={null}
+        prefillInviteIds={profile ? [profile.id] : null}
+        currentUser={JSON.parse(localStorage.getItem("user") || "null")}
+        onSaved={() => {
+          setNewPlanOpen(false);
+          showToast(`Plan created. ${shortName} is invited.`);
+        }}
+      />
 
       {/* CONFIRM UNFRIEND */}
       <Modal

@@ -275,10 +275,16 @@ const matchesStatusFilter = (event, statusFilter, myId) => {
   }
 };
 
+// Three levels: private / friends (the old is_public) / public (anyone).
+const visibilityOf = (event) =>
+  event.visibility || (event.is_public ? "friends" : "private");
+
 const matchesVisibilityFilter = (event, visibilityFilter) => {
   switch (visibilityFilter) {
-    case "public": return !!event.is_public;
-    case "private": return !event.is_public;
+    case "public":
+    case "friends":
+    case "private":
+      return visibilityOf(event) === visibilityFilter;
     case "all":
     default: return true;
   }

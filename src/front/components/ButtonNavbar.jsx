@@ -6,10 +6,8 @@ import {
   Form,
   Spinner,
   Alert,
-  ProgressBar,
   Row,
   Col,
-  Badge,
 } from "react-bootstrap";
 import {
   FiHome,
@@ -20,13 +18,15 @@ import {
   FiCalendar,
   FiUsers,
   FiBriefcase,
-  FiActivity,
   FiImage,
   FiX,
+  FiEdit2,
 } from "react-icons/fi";
 
 import { EventModal } from "./EventModal";
-import { ExpBar } from "./ExpBar";
+import {
+  ProfileStyles, ExpRing, ActivityChip, InlineStats, AttendanceClaims, LastEventCard,
+} from "./ProfileParts";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 // Tanda 7D — señal de sesión basada en el user persistido (el JWT vive
 // en una cookie httpOnly).
@@ -233,20 +233,6 @@ body.modal-open .sq-bottom-nav { display: none; }
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.profile-stat {
-  background: #0f111a;
-  border: 1px solid #262a36;
-  border-radius: 12px;
-  padding: 1rem;
-  text-align: center;
-}
-.profile-stat .stat-value { font-size: 1.6rem; font-weight: 700; color: #fff; }
-.profile-stat .stat-label {
-  font-size: 0.8rem;
-  color: #adb5bd;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 .profile-avatar {
   width: 110px;
   height: 110px;
@@ -257,44 +243,6 @@ body.modal-open .sq-bottom-nav { display: none; }
   display: block;
   margin: 0 auto;
 }
-.profile-avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.4rem;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-  margin: 0 auto;
-}
-.activity-bar .progress { background: #0f111a; height: 14px; border-radius: 10px; }
-.activity-bar .progress-bar { background: linear-gradient(90deg, #6366f1, #ec4899); }
-
-/* Tanda 7C — Reward por actividad: el aro del avatar cambia de color con
-   el nivel. Misma paleta que el Badge del activity bar (levelColor):
-   secondary → gris, info → cian, success → verde. Lo ven el propio
-   usuario (aquí) y sus amigos (Friends / FriendProfile). */
-.profile-avatar.level-low    { border-color: #6c757d; }
-.profile-avatar.level-active { border-color: #22d3ee; box-shadow: 0 0 12px rgba(34, 211, 238, 0.35); }
-.profile-avatar.level-very   { border-color: #22c55e; box-shadow: 0 0 14px rgba(34, 197, 94, 0.45); }
-
-/* Puntos de la leyenda de rewards bajo la activity bar */
-.reward-dot {
-  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-  margin-right: 0.3rem;
-}
-.reward-dot.low  { background: #6c757d; }
-.reward-dot.mid  { background: #22d3ee; }
-.reward-dot.high { background: #22c55e; }
-
-/* @username title shown above the email in the profile header */
-.profile-username {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #fff;
-  letter-spacing: 0.01em;
-}
-
 /* Photo picker (replaces the old URL input) */
 .profile-photo-picker {
   display: flex;
@@ -323,20 +271,6 @@ const initials = (user) => {
   if (f || l) return `${f}${l}`.toUpperCase();
   // RGPD: fallback al primer char del username, NUNCA del email.
   return (user.username || "?").charAt(0).toUpperCase();
-};
-
-const levelColor = (level) => {
-  if (level === "Very active") return "success";
-  if (level === "Active") return "info";
-  return "secondary";
-};
-
-// Tanda 7C — clase CSS del aro-reward del avatar según nivel de actividad.
-// Mapea 1:1 con los strings que devuelve el backend (_compute_stats).
-const levelRingClass = (level) => {
-  if (level === "Very active") return "level-very";
-  if (level === "Active") return "level-active";
-  return "level-low";
 };
 
 // =====================================================
@@ -402,6 +336,8 @@ export const BottomNavbar = () => {
   const [profileError, setProfileError] = useState(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileToast, setProfileToast] = useState(null);
+  // Profile D — the edit form is collapsed until "Edit profile".
+  const [editingProfile, setEditingProfile] = useState(false);
 
   // Hidden <input type="file"> driven by the visible button below
   const photoInputRef = useRef(null);
@@ -427,6 +363,7 @@ export const BottomNavbar = () => {
   // =====================================================
   useEffect(() => {
     if (!showProfile) return;
+    setEditingProfile(false);
     (async () => {
       setProfileLoading(true);
       setProfileError(null);
@@ -440,6 +377,17 @@ export const BottomNavbar = () => {
       }
     })();
   }, [showProfile]);
+
+  // After "I went": refresh only the read-only parts (EXP ring, stats,
+  // last event) so unsaved edits in the form are never overwritten.
+  const refreshProfileMeta = async () => {
+    try {
+      const d = await apiGetMyProfile();
+      setProfile((p) => (p ? { ...p, exp: d.exp, stats: d.stats, last_event: d.last_event } : d));
+    } catch {
+      /* non-critical */
+    }
+  };
 
   // =====================================================
   // PROFILE HANDLERS
@@ -666,93 +614,57 @@ export const BottomNavbar = () => {
 
           {!profileLoading && profile && (
             <>
-              {/* AVATAR — Tanda 7C: el aro toma el color del nivel de
-                  actividad (reward). */}
-              <div className="text-center mb-4">
-                {profile.profile_picture_url ? (
-                  <img
-                    src={profile.profile_picture_url}
-                    alt="profile"
-                    className={`profile-avatar ${levelRingClass(stats?.activity_level)}`}
-                    onError={(e) => { e.target.style.display = "none"; }}
-                  />
-                ) : (
-                  <div className={`profile-avatar profile-avatar-fallback ${levelRingClass(stats?.activity_level)}`}>
-                    {initials(profile)}
-                  </div>
-                )}
-                {profile.username && (
-                  <div className="profile-username mt-2">
-                    @{profile.username}
-                  </div>
-                )}
-                {/* RGPD: en lugar del email del usuario (que NO debe
-                    aparecer en la UI), mostramos su nombre real si
-                    lo ha rellenado; si no, dejamos solo el @username
-                    arriba. */}
-                {(profile.first_name || profile.last_name) && (
-                  <div className="text-secondary small mt-1">
-                    {[profile.first_name, profile.last_name].filter(Boolean).join(" ")}
-                  </div>
-                )}
+              {/* Profile D — how your friends see you: EXP ring avatar,
+                  name, activity, stats, "Did you make it?" and your last
+                  event. Editing lives behind "Edit profile". */}
+              <ProfileStyles />
+              <div className="pd-wrap">
+                <ExpRing
+                  pictureUrl={profile.profile_picture_url}
+                  fallback={initials(profile)}
+                  exp={profile.exp}
+                />
+                {(() => {
+                  // RGPD: never the email — real name if set, else @username.
+                  const name = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
+                  const handle = [name && profile.username ? `@${profile.username}` : null, profile.city]
+                    .filter(Boolean).join(" · ");
+                  return (
+                    <>
+                      <div className="pd-name">{name || `@${profile.username || ""}`}</div>
+                      {handle && <div className="pd-handle">{handle}</div>}
+                    </>
+                  );
+                })()}
+                <div className="pd-chips">
+                  <ActivityChip level={stats?.activity_level} />
+                </div>
+                <InlineStats stats={stats} />
+
+                <AttendanceClaims onConfirmed={refreshProfileMeta} />
+
+                <LastEventCard
+                  label="Last event"
+                  event={profile.last_event}
+                  emptyText={"Tap \u201cI went\u201d after an event and it shows up here."}
+                  showWith
+                  showEarned
+                />
+
+                <Button
+                  variant="outline-light"
+                  className="w-100 mt-3"
+                  onClick={() => setEditingProfile((v) => !v)}
+                  aria-expanded={editingProfile}
+                >
+                  <FiEdit2 className="me-2" />
+                  {editingProfile ? "Hide editing" : "Edit profile"}
+                </Button>
               </div>
 
-              {/* EXP — connection points level bar. Self-contained: fetches
-                  /exp/me itself and always renders (level 1 · 0/40 by default). */}
-              <ExpBar />
-
-              {/* STATS */}
-              <Row className="g-2 mb-4">
-                <Col xs={6} md={4}>
-                  <div className="profile-stat">
-                    <FiCalendar size={20} className="text-info mb-1" />
-                    <div className="stat-value">{stats?.events_created_count ?? 0}</div>
-                    <div className="stat-label">Created</div>
-                  </div>
-                </Col>
-                <Col xs={6} md={4}>
-                  <div className="profile-stat">
-                    <FiUsers size={20} className="text-warning mb-1" />
-                    <div className="stat-value">{stats?.events_participated_count ?? 0}</div>
-                    <div className="stat-label">Participated</div>
-                  </div>
-                </Col>
-                <Col xs={12} md={4}>
-                  <div className="profile-stat">
-                    <FiActivity size={20} className="text-success mb-1" />
-                    <div className="stat-value">{stats?.activity_avg_per_week ?? 0}</div>
-                    <div className="stat-label">Events / week</div>
-                  </div>
-                </Col>
-              </Row>
-
-              {/* ACTIVITY BAR */}
-              <div className="mb-4 activity-bar">
-                <div className="d-flex justify-content-between align-items-center mb-2">
-                  <span className="small text-secondary text-uppercase fw-semibold">
-                    Activity
-                  </span>
-                  <Badge bg={levelColor(stats?.activity_level)}>
-                    {stats?.activity_level ?? "—"}
-                  </Badge>
-                </div>
-                <ProgressBar now={stats?.activity_percent ?? 0} />
-                <div className="small text-secondary mt-1">
-                  Last 4 weeks · {stats?.events_participated_count ?? 0} total events
-                </div>
-                {/* Tanda 7C — leyenda de rewards: cada etapa de la barra
-                    desbloquea un color de aro para tu avatar, visible
-                    también por tus amigos. */}
-                <div className="small text-secondary mt-2">
-                  Reward — your avatar ring levels up with you:{" "}
-                  <span className="text-nowrap"><span className="reward-dot low" />Low</span>{" · "}
-                  <span className="text-nowrap"><span className="reward-dot mid" />Active</span>{" · "}
-                  <span className="text-nowrap"><span className="reward-dot high" />Very active</span>
-                </div>
-              </div>
-
-              {/* EDITABLE FIELDS */}
-              <Form>
+              {/* EDITABLE FIELDS — behind "Edit profile" */}
+              {editingProfile && (
+              <Form className="mt-4">
                 <Row>
                   <Col md={6} className="mb-3">
                     <Form.Label>First name</Form.Label>
@@ -873,6 +785,7 @@ export const BottomNavbar = () => {
                   placeholder="A few words about you..."
                 />
               </Form>
+              )}
             </>
           )}
         </Modal.Body>
@@ -881,9 +794,11 @@ export const BottomNavbar = () => {
           <Button variant="outline-light" onClick={() => setShowProfile(false)}>
             Close
           </Button>
-          <Button onClick={saveProfile} disabled={profileSaving || !profile}>
-            {profileSaving ? <Spinner animation="border" size="sm" /> : "Save"}
-          </Button>
+          {editingProfile && (
+            <Button onClick={saveProfile} disabled={profileSaving || !profile}>
+              {profileSaving ? <Spinner animation="border" size="sm" /> : "Save"}
+            </Button>
+          )}
         </Modal.Footer>
       </Modal>
 

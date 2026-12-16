@@ -1022,6 +1022,33 @@ def _coerce_duration_min(value):
     return n if n > 0 else None
 
 
+# Three visibility levels. "friends" is the old is_public (all the creator's
+# friends are invited); "public" also sets is_discoverable (anyone can find
+# and join it on the map).
+EVENT_VISIBILITIES = ("private", "friends", "public")
+
+
+def _can_make_discoverable(user, business=None):
+    """True Public is for business / influencer accounts, or for an event
+    that belongs to a company (created by its team). Personal accounts get
+    Friends / Private only, so their location never reaches strangers."""
+    if business is not None:
+        return True
+    return bool(user) and getattr(user, "account_type", None) in ("business", "influencer")
+
+
+def _visibility_flags(body):
+    """(is_public, is_discoverable) from the request body. Prefers the
+    3-level `visibility` field, falls back to the legacy `is_public` flag.
+    Returns None for an unknown visibility value."""
+    vis = body.get("visibility")
+    if vis is None:
+        return bool(body.get("is_public", False)), False
+    if vis not in EVENT_VISIBILITIES:
+        return None
+    return vis in ("friends", "public"), vis == "public"
+
+
 @api.route('/events', methods=['POST'])
 @jwt_required()
 def create_event():
@@ -1047,7 +1074,15 @@ def create_event():
     if price_err:
         return price_err
 
-    is_public = bool(body.get("is_public", False))
+    flags = _visibility_flags(body)
+    if flags is None:
+        return jsonify({"msg": "visibility must be one of: private, friends, public"}), 400
+    is_public, is_discoverable = flags
+    if is_discoverable and not _can_make_discoverable(creator, biz):
+        return jsonify({
+            "msg": "Only business and influencer accounts can make an event public.",
+            "code": "forbidden",
+        }), 403
 
     event = Event(
         title=body.get("title"),
@@ -1062,6 +1097,7 @@ def create_event():
         # Optional event duration in minutes (not pro-gated).
         duration_min=_coerce_duration_min(body.get("duration_min")),
         is_public=is_public,
+        is_discoverable=is_discoverable,
         creator_id=current_user_id,
         # Pro-only private team briefing (ignored for non-pro creators).
         team_note=(body.get("team_note") if (creator and creator.is_pro()) else None),
@@ -1157,6 +1193,12 @@ def get_events():
             continue
         if any(inv.user_id == current_user_id for inv in (e.invitations or [])):
             visible.append(e)
+            continue
+        # True Public events are on everyone's map until they end.
+        if e.is_discoverable:
+            end = _event_end_dt(e)
+            if end is not None and end >= datetime.utcnow():
+                visible.append(e)
 
     # Batch-load rsvp values for every visible event in a SINGLE SQL query
     # instead of one query per event in Event.serialize. With N events
@@ -1220,6 +1262,24 @@ def update_event(event_id):
         }), 403
 
     body = request.get_json() or {}
+
+    # Three-level visibility. It maps onto is_public (so the friends
+    # auto-invite further down still runs on private → friends/public) plus
+    # is_discoverable for a true Public.
+    if "visibility" in body:
+        flags = _visibility_flags(body)
+        if flags is None:
+            return jsonify({"msg": "visibility must be one of: private, friends, public"}), 400
+        new_public, new_disc = flags
+        if new_disc and not event.is_discoverable:
+            ev_biz = db.session.get(Business, event.business_id) if event.business_id else None
+            if not _can_make_discoverable(editor_user, ev_biz):
+                return jsonify({
+                    "msg": "Only business and influencer accounts can make an event public.",
+                    "code": "forbidden",
+                }), 403
+        event.is_discoverable = new_disc
+        body["is_public"] = new_public
 
     # Detect meta changes BEFORE applying them. The participants get a
     # "this event changed" notification only when date / time / location
@@ -1491,6 +1551,31 @@ def respond_event(event_id):
             _emit_event_ping(event, "rsvp")
         return jsonify({
             "msg": "RSVP updated" if previous_rsvp != response else "RSVP unchanged",
+            "event": event.serialize(current_user_id=current_user_id),
+        }), 200
+
+    # True Public event: anyone can join without an invitation.
+    if event.is_discoverable:
+        if response == "not_going":
+            return jsonify({
+                "msg": "Not joined",
+                "event": event.serialize(current_user_id=current_user_id),
+            }), 200
+        end = _event_end_dt(event)
+        if end is None or end < datetime.utcnow():
+            return jsonify({"msg": "This event is already over"}), 400
+        event.participants.append(responder)
+        db.session.flush()
+        db.session.execute(
+            text(
+                "UPDATE event_participants SET rsvp = :r WHERE event_id = :eid AND user_id = :uid"),
+            {"r": response, "eid": event_id, "uid": current_user_id},
+        )
+        _notify_rsvp_changed(event, responder, response)
+        db.session.commit()
+        _emit_event_ping(event, "rsvp")
+        return jsonify({
+            "msg": "Joined",
             "event": event.serialize(current_user_id=current_user_id),
         }), 200
 
@@ -2617,7 +2702,84 @@ def get_my_profile():
         return jsonify({"msg": "User not found"}), 404
     data = user.serialize()
     data["stats"] = _compute_stats(current_user_id)
+    # Profile D — the EXP ring around the avatar + the "Last event" card.
+    data["exp"] = {**exp_level_info(_exp_total(current_user_id)),
+                   "pending": _pending_exp(current_user_id)}
+    data["last_event"] = _last_confirmed_event(current_user_id)
     return jsonify(data), 200
+
+
+def _last_confirmed_event(user_id, with_user_id=None):
+    """The most recent event `user_id` confirmed going to ("I went"). With
+    `with_user_id`, the most recent one BOTH confirmed — which keeps a
+    friend's own (possibly private) events off your screen. Returns a small
+    dict for the profile's "Last event" card, or None."""
+    params = {"u": user_id, "today": datetime.utcnow().date().isoformat()}
+    sql = ("SELECT e.id FROM event e "
+           "JOIN event_participants me ON me.event_id = e.id "
+           "  AND me.user_id = :u AND me.confirmed_at IS NOT NULL ")
+    if with_user_id is not None:
+        sql += ("JOIN event_participants them ON them.event_id = e.id "
+                "  AND them.user_id = :w AND them.confirmed_at IS NOT NULL ")
+        params["w"] = with_user_id
+    sql += ("WHERE e.date <= :today AND (e.happened IS NULL OR e.happened = :t) "
+            "ORDER BY e.date DESC, e.time DESC LIMIT 1")
+    params["t"] = True
+    row = db.session.execute(text(sql), params).fetchone()
+    if not row:
+        return None
+    ev = db.session.get(Event, row[0])
+    if not ev:
+        return None
+    others = [
+        r[0] for r in db.session.execute(
+            text("SELECT u.username FROM event_participants p "
+                 "JOIN \"user\" u ON u.id = p.user_id "
+                 "WHERE p.event_id = :e AND p.confirmed_at IS NOT NULL "
+                 "  AND p.user_id <> :u ORDER BY p.confirmed_at"),
+            {"e": ev.id, "u": user_id},
+        ).fetchall()
+    ]
+    earned = int(db.session.execute(
+        text("SELECT COALESCE(SUM(amount), 0) FROM exp_ledger "
+             "WHERE user_id = :u AND event_id = :e"),
+        {"u": user_id, "e": ev.id},
+    ).scalar() or 0)
+    return {
+        "id": ev.id, "title": ev.title, "date": ev.date, "time": ev.time,
+        "location": ev.location, "image": ev.image,
+        "others": others[:2], "others_count": len(others),
+        "exp_earned": earned,
+    }
+
+
+@api.route('/profile/<int:user_id>/invitable-events', methods=['GET'])
+@jwt_required()
+def invitable_events(user_id):
+    """Profile D — "Invite <friend> to…": your upcoming events (you're the
+    creator, so POST /events/<id>/invite works) that this friend isn't
+    already in or invited to. Friends only, like the invite itself."""
+    current_user_id = int(get_jwt_identity())
+    if user_id == current_user_id:
+        return jsonify([]), 200
+    if not _are_friends(current_user_id, user_id):
+        return jsonify({"msg": "You can only invite friends"}), 403
+    now = datetime.utcnow()
+    out = []
+    for ev in Event.query.filter(Event.creator_id == current_user_id).all():
+        if ev.happened is False:
+            continue
+        start = _event_datetime(ev)
+        if start is None or start < now:
+            continue
+        if any(p.id == user_id for p in ev.participants):
+            continue
+        if any(inv.user_id == user_id for inv in (ev.invitations or [])):
+            continue
+        out.append((start, {"id": ev.id, "title": ev.title, "date": ev.date,
+                            "time": ev.time, "location": ev.location}))
+    out.sort(key=lambda x: x[0])
+    return jsonify([o for _, o in out[:10]]), 200
 
 
 @api.route('/profile/me', methods=['PUT'])
@@ -2707,6 +2869,9 @@ def get_user_profile(user_id):
     data["exp"] = exp_level_info(_exp_total(user_id))
     if user_id != current_user_id:
         data["exp_with_you"] = _exp_pair_with_friend(current_user_id, user_id)
+        # Profile D — "Last event together": only events you BOTH went to.
+        data["last_event_together"] = _last_confirmed_event(
+            current_user_id, with_user_id=user_id)
     return jsonify(data), 200
 
 
@@ -3966,10 +4131,15 @@ def manage_scope():
         return jsonify({"type": "business", "businesses": businesses}), 200
     if user.account_type == "influencer":
         return jsonify({"type": "influencer"}), 200
+    # Nothing to manage is a normal state, not a refusal: answer 200 so the
+    # Navbars (which ask on every page change) don't fill the console with
+    # 403s. CompanyHub reads type "none" to show its explainer.
     return jsonify({
+        "type": "none",
+        "businesses": [],
         "msg": "Management is only for business / influencer accounts.",
         "code": "not_pro_account",
-    }), 403
+    }), 200
 
 
 @api.route('/manage/events', methods=['GET'])

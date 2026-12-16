@@ -4,8 +4,6 @@ import {
   Modal,
   Button,
   Form,
-  Row,
-  Col,
   Tab,
   Tabs,
   Spinner,
@@ -20,7 +18,6 @@ import {
   FiMapPin,
   FiImage,
   FiSend,
-  FiUserPlus,
   FiUsers,
   FiTrash2,
   FiMessageSquare,
@@ -38,9 +35,11 @@ import {
   FiGlobe,
   FiLock,
   FiMaximize2,
-  FiStar,
   FiTag,
   FiBriefcase,
+  FiSearch,
+  FiChevronDown,
+  FiChevronUp,
 } from "react-icons/fi";
 
 // Tanda 7H — tiempo real para el chat de la pestaña (ping chat:message).
@@ -174,10 +173,6 @@ const EVENT_CSS = `
   min-height: 520px;
 }
 
-.event-photo-preview {
-  width: 100%; max-height: 220px; object-fit: cover;
-  border-radius: 12px; border: 1px solid #262a36;
-}
 .sq-pro-lock {
   display: flex; align-items: center; justify-content: space-between;
   gap: 0.75rem; flex-wrap: wrap;
@@ -189,13 +184,6 @@ const EVENT_CSS = `
   display: inline-block; font-weight: 700; color: #e9ecef;
   background: #161922; border: 1px solid #262a36; border-radius: 8px;
   padding: 0.35rem 0.7rem;
-}
-.event-photo-empty {
-  width: 100%; height: 160px;
-  border: 2px dashed #2a2f42;
-  border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  color: #6c757d;
 }
 
 /* Chat box */
@@ -411,37 +399,145 @@ body.modal-open .bottom-navbar { display: none; }
   letter-spacing: 0;
 }
 
-/* Visibility (public / private) toggle */
-.visibility-toggle { display: flex; gap: 8px; }
-.visibility-toggle .vis-option {
-  flex: 1;
-  display: flex; align-items: center;
-  gap: 4px;
-  text-align: left;
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid #262a36;
-  background: #0f111a;
-  color: #adb5bd;
-  cursor: pointer;
-  transition: all 0.12s ease;
+/* Create / edit form — place-first layout */
+.sq-ev-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sq-ev-cover {
+  width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: #0f111a; border: 1.5px dashed #3a4150; color: #6c757d; cursor: pointer;
 }
-.visibility-toggle .vis-option:hover:not(:disabled) { border-color: #3a3f55; color: #e9ecef; }
-.visibility-toggle .vis-option.active {
-  border-color: #6366f1;
-  background: rgba(99,102,241,0.12);
-  color: #fff;
+.sq-ev-cover.has-img { border: 2px solid #262a36; }
+.sq-ev-cover img { width: 100%; height: 100%; object-fit: cover; }
+.sq-ev-cover:disabled { cursor: default; }
+.event-modal .sq-ev-title.form-control {
+  font-size: 1.2rem; font-weight: 700; padding: 6px 2px;
+  background-color: transparent !important; border: none !important;
+  border-bottom: 1px solid #262a36 !important; border-radius: 0;
 }
-.visibility-toggle .vis-option:disabled { opacity: 0.5; cursor: not-allowed; }
-.visibility-toggle .vis-option span { display: flex; flex-direction: column; line-height: 1.25; }
-.visibility-toggle .vis-option strong { font-size: 0.9rem; }
-.visibility-toggle .vis-option small { font-size: 0.7rem; color: #6c757d; }
-.visibility-toggle .vis-option.active small { color: #adb5bd; }
+.sq-ev-label {
+  display: flex; align-items: center; gap: 5px; margin-bottom: 5px;
+  color: #adb5bd; font-size: 0.72rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.sq-ev-field { margin-bottom: 14px; position: relative; }
+.sq-ev-hint { display: block; margin-top: 6px; font-size: 0.75rem; color: #8b91a0; }
+.sq-ev-place {
+  display: flex; gap: 12px; align-items: center; margin-bottom: 14px;
+  background: #0f111a; border: 1px solid #262a36; border-radius: 14px; padding: 10px;
+}
+.sq-ev-map {
+  width: 60px; height: 60px; border-radius: 10px; flex-shrink: 0; position: relative; overflow: hidden;
+  background-color: #12151d;
+  background-image: linear-gradient(#1f2430 1px, transparent 1px), linear-gradient(90deg, #1f2430 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.sq-ev-map .road { position: absolute; background: #2b3140; }
+.sq-ev-map .road.h { left: 0; right: 0; top: 20px; height: 5px; }
+.sq-ev-map .road.v { top: 0; bottom: 0; left: 36px; width: 5px; }
+.sq-ev-map .pin {
+  position: absolute; left: 50%; top: 46%; width: 16px; height: 16px;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  border-radius: 50% 50% 50% 0;
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  box-shadow: 0 0 0 3px rgba(236,72,153,0.25);
+}
+.sq-ev-place-txt { min-width: 0; flex: 1; }
+.sq-ev-place-txt .name { font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-ev-place-txt .addr { font-size: 0.78rem; color: #8b91a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-ev-place-txt .actions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 0.75rem; }
+.sq-ev-place-txt .from { color: #8b91a0; }
+.sq-link {
+  background: none; border: none; padding: 0; color: #818cf8; font-size: 0.78rem;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+}
+.sq-link:hover { color: #a5b4fc; }
+.sq-ev-when { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr; gap: 8px; margin-bottom: 14px; }
+.sq-ev-when > div { min-width: 0; }
+.sq-ev-seg { display: flex; gap: 4px; background: #0f111a; border: 1px solid #262a36; border-radius: 10px; padding: 3px; }
+.sq-ev-seg button {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; background: transparent; color: #adb5bd; font-size: 0.85rem;
+  padding: 7px 0; border-radius: 7px; cursor: pointer;
+}
+.sq-ev-seg button.on { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; font-weight: 600; }
+.sq-ev-seg button:disabled { cursor: not-allowed; }
+.sq-ev-seg button:disabled:not(.on) { opacity: 0.5; }
+.sq-ev-divider {
+  display: flex; align-items: center; gap: 10px; margin: 18px 0 10px;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #8b91a0;
+}
+.sq-ev-divider::after { content: ""; flex: 1; height: 1px; background: #262a36; }
+.sq-ev-faces { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 4px; }
+.sq-ev-face {
+  background: none; border: none; padding: 0; width: 54px; flex-shrink: 0;
+  text-align: center; color: #adb5bd; cursor: pointer;
+}
+.sq-ev-face .ring {
+  width: 46px; height: 46px; margin: 0 auto 4px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: #0f111a; border: 2px solid #262a36; font-size: 0.85rem; font-weight: 700; color: #adb5bd;
+}
+.sq-ev-face .ring img { width: 100%; height: 100%; object-fit: cover; }
+.sq-ev-face.sel .ring { border-color: #ec4899; box-shadow: 0 0 0 2px rgba(236,72,153,0.35); }
+.sq-ev-face.sel .ring.initials { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; }
+.sq-ev-face .ring.add { border-style: dashed; border-color: #3a4150; color: #8b91a0; }
+.sq-ev-face small { display: block; font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-ev-face.sel small { color: #fff; }
+.sq-ev-search { margin-top: 10px; }
+.sq-ev-search .list-group { max-height: 220px; overflow-y: auto; }
+.sq-ev-more {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left;
+  background: #0f111a; border: 1px solid #262a36; border-radius: 12px; padding: 10px 14px;
+  color: #e9ecef; font-size: 0.9rem; margin-top: 16px; cursor: pointer;
+}
+.sq-ev-more small { display: block; font-size: 0.72rem; color: #8b91a0; }
+.sq-ev-more-body { margin-top: 12px; }
+.event-modal .modal-footer .btn-primary {
+  background: linear-gradient(135deg, #6366f1, #ec4899); border: none; font-weight: 600;
+}
+.event-modal .modal-footer .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.event-modal .sq-ev-when .form-control { padding-left: 8px; padding-right: 8px; }
 `;
 
 // =============================================================
 // HELPERS
 // =============================================================
+// Default "when" for a new event: today at the next round hour (rolls over
+// to tomorrow after 23:00). Local time, matching the date/time inputs.
+const defaultWhen = () => {
+  const d = new Date();
+  d.setMinutes(0, 0, 0);
+  d.setHours(d.getHours() + 1);
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:00`,
+  };
+};
+const DEFAULT_DURATION_MIN = 120;
+
+// Duration is stored in minutes but typed in hours ("2", "1.5", "1,5").
+const hoursText = (min) =>
+  min === "" || min == null ? "" : String(+(Number(min) / 60).toFixed(2));
+
+// "Kafana Pod Lozom, Njegoševa 12, Podgorica, Montenegro" →
+// name "Kafana Pod Lozom", rest "Njegoševa 12, Podgorica".
+const placeParts = (loc = "") => {
+  const parts = loc.split(",").map((s) => s.trim()).filter(Boolean);
+  return { name: parts[0] || loc, rest: parts.slice(1, 3).join(", ") };
+};
+
+// Three visibility levels. "friends" = the old is_public (all friends are
+// invited); "public" = also anyone can find it on the map (pro accounts).
+const VIS_META = {
+  friends: { label: "Friends", icon: <FiUsers />, hint: "All your friends are invited and notified." },
+  public:  { label: "Public",  icon: <FiGlobe />, hint: "Your friends are invited, and anyone can find it on the map and join." },
+  private: { label: "Private", icon: <FiLock />,  hint: "Only the friends you pick are invited." },
+};
+
+// How many friend faces to show before the "+N more" bubble.
+const FACE_LIMIT = 7;
+
 const initials = (email = "") =>
   email.split("@")[0].split(/[._-]/).map((s) => s.charAt(0).toUpperCase()).join("").slice(0, 2) || "?";
 
@@ -540,6 +636,8 @@ export const EventModal = ({
   // Commit 2 — when creating from an influencer's event ("based on your
   // suggestion"), tags the new event so the influencer is notified/credited.
   suggestedById = null,
+  // Profile D — "New plan with <friend>": these friend ids start selected.
+  prefillInviteIds = null,
   onSaved = () => {},
   onDeleted = () => {},
 }) => {
@@ -578,10 +676,19 @@ export const EventModal = ({
     image: "",
     price: "",
     duration_min: "",
-    is_public: false,
+    visibility: "private",
     latitude: null,
     longitude: null,
   });
+
+  // Place-first layout: the location shows as a card; "Change" (or typing)
+  // swaps it for the address search. Duration is typed in hours as text so
+  // "1,5" / "1." work mid-typing; duration_min is derived from it.
+  const [editingPlace, setEditingPlace] = useState(false);
+  const [durationText, setDurationText] = useState("");
+  const [showMore, setShowMore] = useState(false);
+  const [showAllFriends, setShowAllFriends] = useState(false);
+  const [friendQuery, setFriendQuery] = useState("");
 
   const [eventData, setEventData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -650,12 +757,17 @@ export const EventModal = ({
     setTab("details");
     setError(null);
     setToast(null);
-    setInvitedIds([]);
+    // Create mode can open with friends already picked ("New plan with tuc").
+    setInvitedIds(!eventId && Array.isArray(prefillInviteIds) ? prefillInviteIds : []);
     setMessages([]);
     setSelectedToInvite(new Set());
     setSelectedToSuggest(new Set());
     setPendingInviteIds([]);
     setPendingSuggestionIds([]);
+    setEditingPlace(false);
+    setShowMore(false);
+    setShowAllFriends(false);
+    setFriendQuery("");
     cancelEdit();
     stopRecording(true);
 
@@ -670,19 +782,26 @@ export const EventModal = ({
       // Tanda 7X — si venimos de Discover, el borrador llega pre-rellenado
       // (título, resumen, fecha, hora, dirección, imagen). Sin prefill,
       // comportamiento de siempre (formulario vacío + coords del click).
+      // Pre-filled "when" (today, next round hour, 2 h) so a plan can be
+      // made in two taps; anything Discover sends wins over the defaults.
+      const when = defaultWhen();
+      const durationMin = prefillEvent?.duration_min ?? DEFAULT_DURATION_MIN;
       setForm({
         title:     prefillEvent?.title    || "",
-        date:      prefillEvent?.date     || "",
-        time:      prefillEvent?.time     || "",
+        date:      prefillEvent?.date     || when.date,
+        time:      prefillEvent?.time     || when.time,
         location:  prefillEvent?.location || "",
         details:   prefillEvent?.details  || "",
         image:     prefillEvent?.image    || "",
         price:     prefillEvent?.price ?? "",
-        duration_min: prefillEvent?.duration_min ?? "",
-        is_public: false,
+        duration_min: durationMin,
+        visibility: "private",
         latitude:  prefillCoords?.latitude ?? null,
         longitude: prefillCoords?.longitude ?? null,
       });
+      setDurationText(hoursText(durationMin));
+      // Discover drafts arrive with details — don't hide them behind "More".
+      setShowMore(!!prefillEvent?.details);
       setEventData(null);
 
       // El reverse-geocode solo cuando NO traemos ya una dirección del
@@ -776,13 +895,21 @@ export const EventModal = ({
         image:     data.image     || "",
         price:     data.price ?? "",
         duration_min: data.duration_min ?? "",
-        is_public: !!data.is_public,
+        visibility: data.visibility || (data.is_public ? "friends" : "private"),
         latitude:  data.latitude,
         longitude: data.longitude,
       });
-      if (data.chat_room_id) {
-        const m = await apiGetMessages(data.chat_room_id);
-        setMessages(m.messages || []);
+      setDurationText(hoursText(data.duration_min));
+      // Chat is participants-only on the backend — a pending invitee or a
+      // stranger on a Public event would get a 403, which must not break
+      // the whole modal.
+      if (data.chat_room_id && (data.is_creator || data.my_status === "accepted")) {
+        try {
+          const m = await apiGetMessages(data.chat_room_id);
+          setMessages(m.messages || []);
+        } catch (_) {
+          setMessages([]);
+        }
       }
       // Load pending suggestions if I'm the creator (silently no-op otherwise).
       if (data.is_creator) {
@@ -880,6 +1007,9 @@ export const EventModal = ({
   // suggestions dropdown only while the user types in the location bar.
   const handleLocationChange = (e) => {
     const newValue = e.target.value;
+    // Keep the search open while typing — the place card must not pop up
+    // over the input mid-word.
+    setEditingPlace(true);
     setForm((f) => ({ ...f, location: newValue }));
 
     if (locationDebounceRef.current) {
@@ -917,10 +1047,22 @@ export const EventModal = ({
     setAddressSuggestions([]);
     setShowAddressDropdown(false);
     setAddressSearching(false);
+    setEditingPlace(false);
     if (locationDebounceRef.current) {
       clearTimeout(locationDebounceRef.current);
       locationDebounceRef.current = null;
     }
+  };
+
+  // Duration typed in hours; accepts "2", "1.5" and "1,5". Empty clears it.
+  const handleDuration = (e) => {
+    const text = e.target.value;
+    setDurationText(text);
+    const h = parseFloat(text.replace(",", "."));
+    setForm((f) => ({
+      ...f,
+      duration_min: Number.isFinite(h) && h > 0 ? Math.round(h * 60) : "",
+    }));
   };
 
   const handleImage = async (e) => {
@@ -1023,7 +1165,8 @@ export const EventModal = ({
           location:  form.location,
           details:   form.details,
           image:     form.image || null,
-          is_public: form.is_public,
+          visibility: form.visibility,
+          is_public: form.visibility !== "private",
           latitude:  form.latitude,
           longitude: form.longitude,
           // Optional event duration in minutes (not pro-gated).
@@ -1053,7 +1196,8 @@ export const EventModal = ({
           time:      form.time,
           location:  form.location,
           details:   form.details,
-          is_public: form.is_public,
+          visibility: form.visibility,
+          is_public: form.visibility !== "private",
           latitude:  form.latitude,
           longitude: form.longitude,
           duration_min: form.duration_min === "" ? null : Number(form.duration_min),
@@ -1477,6 +1621,41 @@ export const EventModal = ({
     .map((f) => f.friend)
     .filter((u) => u && !participantIds.has(u.id));
 
+  // The event chat is participants-only on the backend (_can_access_room).
+  const canChat = isEditMode && (isCreator || eventData?.my_status === "accepted");
+
+  // ---- place-first form ----
+  const detailsLocked = isEditMode && !canEdit;
+  // True Public is for business / influencer accounts and company events —
+  // the backend enforces the same rule. Keep "public" listed if the event
+  // already is public, so viewers still see its real setting.
+  const canMakePublic = canSetPrice || !!businessId || !!eventBizId;
+  const visibilityOptions = (canMakePublic || form.visibility === "public")
+    ? ["friends", "public", "private"]
+    : ["friends", "private"];
+  const place = placeParts(form.location);
+  // "From your map tap" only while the pin is still the one that was tapped.
+  const placeFromMap = !isEditMode && prefillCoords != null &&
+    form.latitude === prefillCoords.latitude &&
+    form.longitude === prefillCoords.longitude;
+
+  // Friend faces: the first FACE_LIMIT in list order, plus anyone picked
+  // from the search list further down (so selected faces never vanish and
+  // tapping a face never makes the row jump).
+  const friendUsers = friends.map((f) => f.friend).filter(Boolean);
+  const faceFriends = [
+    ...friendUsers.slice(0, FACE_LIMIT),
+    ...friendUsers.slice(FACE_LIMIT).filter((u) => invitedIds.includes(u.id)),
+  ];
+  const hiddenFriendsCount = friendUsers.length - faceFriends.length;
+  const q = friendQuery.trim().toLowerCase();
+  const searchedFriends = q
+    ? friendUsers.filter((u) =>
+        [u.username, u.first_name, u.last_name]
+          .filter(Boolean)
+          .some((s) => s.toLowerCase().includes(q)))
+    : friendUsers;
+
   const title = isEditMode
     ? (eventData?.title || "Event")
     : "Create event";
@@ -1489,6 +1668,385 @@ export const EventModal = ({
     !isEditMode ||                       // create mode → always
     canEdit ||                           // creator / editor+ edit mode → always
     selectedToSuggest.size > 0;          // viewer/participant with a suggestion
+
+  // =====================================================
+  // FORM (place-first): cover + title → place → when (one line) →
+  // visibility → who's coming (create only) → more options.
+  // Create mode renders it on its own; edit mode puts it in the Details tab.
+  // =====================================================
+  const detailsAndPrice = (
+    <>
+      <div className="sq-ev-field">
+        <label className="sq-ev-label">Details</label>
+        <Form.Control
+          as="textarea"
+          rows={3}
+          name="details"
+          value={form.details}
+          onChange={handleField}
+          placeholder="What's the plan?"
+          disabled={detailsLocked}
+        />
+      </div>
+
+      {/* PRO: ticket price — business / influencer accounts get the editable
+          (Pro) or locked (free) control; everyone else only SEES a price. */}
+      {canSetPrice ? (
+        <div className="sq-ev-field">
+          <label className="sq-ev-label">
+            <FiTag /> Ticket price <span className="text-secondary" style={{ textTransform: "none" }}>(optional)</span>
+          </label>
+          {isPro ? (
+            <>
+              <InputGroup>
+                <InputGroup.Text>€</InputGroup.Text>
+                <Form.Control
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="price"
+                  value={form.price}
+                  onChange={handleField}
+                  placeholder="Free"
+                  disabled={detailsLocked}
+                />
+              </InputGroup>
+              <small className="sq-ev-hint">Leave empty for a free event.</small>
+            </>
+          ) : (
+            <div className="sq-pro-lock">
+              <div className="sq-pro-lock-text">
+                <FiLock className="me-1" />
+                Add an entry/ticket price with <strong>Pro</strong>.
+              </div>
+              <UpgradePro user={meUser} onUpgraded={handleUpgraded} />
+            </div>
+          )}
+        </div>
+      ) : (form.price !== "" && form.price != null) ? (
+        <div className="sq-ev-field">
+          <label className="sq-ev-label"><FiTag /> Price</label>
+          <div className="sq-price-readonly">€ {Number(form.price).toFixed(2)}</div>
+        </div>
+      ) : null}
+    </>
+  );
+
+  const detailsForm = (
+    <div>
+      {/* COVER (tiny circle) + TITLE */}
+      <div className="sq-ev-head">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleImage}
+          style={{ display: "none" }}
+        />
+        <button
+          type="button"
+          className={`sq-ev-cover${form.image ? " has-img" : ""}`}
+          onClick={() => fileInputRef.current?.click()}
+          disabled={!(isCreator || !isEditMode)}
+          aria-label={form.image ? "Change cover photo" : "Add cover photo"}
+          title={form.image ? "Change cover photo" : "Add cover photo"}
+        >
+          {form.image ? <img src={form.image} alt="" /> : <FiImage size={20} />}
+        </button>
+        <Form.Control
+          className="sq-ev-title"
+          name="title"
+          value={form.title}
+          onChange={handleField}
+          placeholder="Name your plan…"
+          aria-label="Title"
+          disabled={detailsLocked}
+        />
+      </div>
+
+      {/* PLACE — a card when known (usually from the map tap), the address
+          search when empty or when the user taps "Change". */}
+      {form.location && !editingPlace ? (
+        <div className="sq-ev-place">
+          <div className="sq-ev-map" aria-hidden="true">
+            <span className="road h" />
+            <span className="road v" />
+            <span className="pin" />
+          </div>
+          <div className="sq-ev-place-txt">
+            <div className="name">{place.name}</div>
+            {place.rest && <div className="addr">{place.rest}</div>}
+            <div className="actions">
+              {placeFromMap && <span className="from">From your map tap</span>}
+              {!detailsLocked && (
+                <button type="button" className="sq-link" onClick={() => setEditingPlace(true)}>
+                  Change
+                </button>
+              )}
+              {isEditMode && form.latitude != null && form.longitude != null && (
+                <button
+                  type="button"
+                  className="sq-link"
+                  onClick={() => {
+                    onHide();
+                    navigate(`/map?event=${eventId}`);
+                  }}
+                >
+                  <FiMapPin /> View on map
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="sq-ev-field">
+          <label className="sq-ev-label"><FiMapPin /> Location</label>
+          <Form.Control
+            name="location"
+            value={form.location}
+            onChange={handleLocationChange}
+            onBlur={() => {
+              // Delay closing so a click on a suggestion fires first.
+              setTimeout(() => setShowAddressDropdown(false), 150);
+            }}
+            placeholder="Start typing the address..."
+            autoComplete="off"
+            autoFocus={editingPlace}
+            disabled={detailsLocked}
+          />
+          {showAddressDropdown && addressSuggestions.length > 0 && (
+            <div
+              style={{
+                position: "absolute",
+                zIndex: 1100,
+                left: 0, right: 0,
+                marginTop: 2,
+                background: "#0f111a",
+                border: "1px solid #2a2f42",
+                borderRadius: 8,
+                maxHeight: 240,
+                overflowY: "auto",
+                boxShadow: "0 8px 20px rgba(0,0,0,0.5)",
+              }}
+            >
+              {addressSuggestions.map((sug, i) => (
+                <div
+                  key={`${sug.lat},${sug.lng},${i}`}
+                  onMouseDown={(e) => {
+                    // onMouseDown fires before onBlur — commit the pick
+                    // before the input closes the dropdown.
+                    e.preventDefault();
+                    handlePickAddress(sug);
+                  }}
+                  style={{
+                    padding: "8px 10px",
+                    cursor: "pointer",
+                    color: "#e9ecef",
+                    fontSize: "0.85rem",
+                    borderBottom: i < addressSuggestions.length - 1 ? "1px solid #2a2f42" : "none",
+                    transition: "background 0.12s",
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "#1e2230"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  <FiMapPin className="me-2" style={{ color: "#6366f1" }} />
+                  {sug.label}
+                </div>
+              ))}
+            </div>
+          )}
+          {addressSearching && <small className="sq-ev-hint">Searching addresses...</small>}
+          {editingPlace && form.location && !addressSearching && (
+            <button type="button" className="sq-link mt-1" onClick={() => setEditingPlace(false)}>
+              Done
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* WHEN — date, time and duration on one line */}
+      <div className="sq-ev-when">
+        <div>
+          <label className="sq-ev-label"><FiCalendar /> Date</label>
+          <Form.Control
+            type="date"
+            name="date"
+            value={form.date}
+            onChange={handleField}
+            disabled={detailsLocked}
+          />
+        </div>
+        <div>
+          <label className="sq-ev-label"><FiClock /> Time</label>
+          <Form.Control
+            type="time"
+            name="time"
+            value={form.time}
+            onChange={handleField}
+            disabled={detailsLocked}
+          />
+        </div>
+        <div>
+          <label className="sq-ev-label">Hours</label>
+          <Form.Control
+            type="text"
+            inputMode="decimal"
+            value={durationText}
+            onChange={handleDuration}
+            placeholder="2"
+            aria-label="Duration in hours"
+            disabled={detailsLocked}
+          />
+        </div>
+      </div>
+
+      {/* VISIBILITY — Friends / Public / Private (Public: pro accounts) */}
+      <div className="sq-ev-field">
+        <label className="sq-ev-label">Visibility</label>
+        <div className="sq-ev-seg" role="radiogroup" aria-label="Visibility">
+          {visibilityOptions.map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={form.visibility === v}
+              className={form.visibility === v ? "on" : ""}
+              onClick={() => setForm((f) => ({ ...f, visibility: v }))}
+              disabled={detailsLocked}
+            >
+              {VIS_META[v].icon} {VIS_META[v].label}
+            </button>
+          ))}
+        </div>
+        {!detailsLocked && (
+          <small className="sq-ev-hint">{VIS_META[form.visibility]?.hint}</small>
+        )}
+      </div>
+
+      {/* WHO'S COMING — create mode. Tap faces to invite; the search list
+          covers the long tail. Friends / Public invite everyone anyway. */}
+      {!isEditMode && (
+        <>
+          <div className="sq-ev-divider">Who's coming</div>
+          {friendUsers.length === 0 ? (
+            <small className="sq-ev-hint" style={{ marginTop: 0 }}>
+              You don't have any friends yet. Add some on the Friends page.
+            </small>
+          ) : form.visibility !== "private" ? (
+            <small className="sq-ev-hint" style={{ marginTop: 0 }}>
+              All {friendUsers.length} of your friends will be invited.
+            </small>
+          ) : (
+            <>
+              <div className="sq-ev-faces">
+                {faceFriends.map((u) => {
+                  const sel = invitedIds.includes(u.id);
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      className={`sq-ev-face${sel ? " sel" : ""}`}
+                      onClick={() => toggleInvite(u.id)}
+                      aria-pressed={sel}
+                      title={u.username}
+                    >
+                      {u.profile_picture_url ? (
+                        <span className="ring"><img src={u.profile_picture_url} alt="" /></span>
+                      ) : (
+                        <span className="ring initials">{initials(u.username)}</span>
+                      )}
+                      <small>{u.username}</small>
+                    </button>
+                  );
+                })}
+                {hiddenFriendsCount > 0 && (
+                  <button
+                    type="button"
+                    className="sq-ev-face"
+                    onClick={() => setShowAllFriends(true)}
+                    title="Show all friends"
+                  >
+                    <span className="ring add">+{hiddenFriendsCount}</span>
+                    <small>more</small>
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className="sq-link mt-1"
+                onClick={() => setShowAllFriends((s) => !s)}
+              >
+                <FiSearch /> {showAllFriends ? "Hide search" : "Search all friends"}
+              </button>
+              {showAllFriends && (
+                <div className="sq-ev-search">
+                  <Form.Control
+                    value={friendQuery}
+                    onChange={(e) => setFriendQuery(e.target.value)}
+                    placeholder="Search by name"
+                    aria-label="Search friends"
+                  />
+                  {searchedFriends.length === 0 ? (
+                    <small className="sq-ev-hint">No friends match "{friendQuery.trim()}".</small>
+                  ) : (
+                    <ListGroup className="mt-2">
+                      {searchedFriends.map((u) => (
+                        <ListGroup.Item
+                          key={u.id}
+                          className="event-participant-row d-flex align-items-center justify-content-between"
+                        >
+                          <div className="d-flex align-items-center gap-2">
+                            {u.profile_picture_url ? (
+                              <img
+                                src={u.profile_picture_url}
+                                alt={u.username}
+                                style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", border: "1px solid #262a36" }}
+                              />
+                            ) : (
+                              <div style={avatarStyle(u.id)}>{initials(u.username)}</div>
+                            )}
+                            <span>{u.username}</span>
+                          </div>
+                          <Form.Check
+                            type="checkbox"
+                            aria-label={`Invite ${u.username}`}
+                            checked={invitedIds.includes(u.id)}
+                            onChange={() => toggleInvite(u.id)}
+                          />
+                        </ListGroup.Item>
+                      ))}
+                    </ListGroup>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {/* MORE OPTIONS — collapsed when creating; always open when viewing an
+          existing event (its details are information for the invitees). */}
+      {isEditMode ? (
+        <div className="mt-2">{detailsAndPrice}</div>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="sq-ev-more"
+            onClick={() => setShowMore((s) => !s)}
+            aria-expanded={showMore}
+          >
+            <span>
+              More options
+              <small>{canSetPrice ? "Details · ticket price" : "Details"}</small>
+            </span>
+            {showMore ? <FiChevronUp /> : <FiChevronDown />}
+          </button>
+          {showMore && <div className="sq-ev-more-body">{detailsAndPrice}</div>}
+        </>
+      )}
+    </div>
+  );
 
   // =====================================================
   // RENDER
@@ -1568,7 +2126,9 @@ export const EventModal = ({
 
         {/* ALWAYS-VISIBLE RESPONSE BAR (above tabs) — for invitees and accepted non-creators */}
         {!loading && isEditMode && eventData && !isCreator &&
-         (eventData.my_status === "pending" || eventData.my_status === "accepted") && (
+         (eventData.my_status === "pending" || eventData.my_status === "accepted" ||
+          // True Public event seen by a non-friend — they can join directly.
+          (eventData.my_status === "none" && eventData.visibility === "public")) && (
           <div className="sq-response-bar">
             {[
               { v: "going",     label: "Going",     icon: <FiCheckCircle /> },
@@ -1587,258 +2147,16 @@ export const EventModal = ({
           </div>
         )}
 
-        {!loading && (
+        {/* CREATE MODE — the form on its own (no tabs: chat, suggestions and
+            the RSVP list only exist once the event does). */}
+        {!loading && !isEditMode && detailsForm}
+
+        {!loading && isEditMode && (
           <Tabs activeKey={tab} onSelect={(k) => setTab(k)} className="mb-3" fill>
 
             {/* ─────────── DETAILS ─────────── */}
             <Tab eventKey="details" title={<span><FiCalendar className="me-1" /> Details</span>}>
-              <Row className="g-3 mt-1">
-                <Col xs={12}>
-                  <Form.Label>Cover photo</Form.Label>
-                  {form.image ? (
-                    <img src={form.image} alt="event" className="event-photo-preview mb-2" />
-                  ) : (
-                    <div className="event-photo-empty mb-2"><FiImage size={28} /></div>
-                  )}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImage}
-                    style={{ display: "none" }}
-                  />
-                  {(isCreator || !isEditMode) && (
-                    <Button
-                      variant="outline-light"
-                      size="sm"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <FiImage className="me-1" /> {form.image ? "Change photo" : "Upload photo"}
-                    </Button>
-                  )}
-                </Col>
-
-                <Col xs={12}>
-                  <Form.Label>Title</Form.Label>
-                  <Form.Control
-                    name="title"
-                    value={form.title}
-                    onChange={handleField}
-                    placeholder="e.g. Saturday padel"
-                    disabled={isEditMode && !canEdit}
-                  />
-                </Col>
-
-                <Col md={4}>
-                  <Form.Label><FiCalendar className="me-1" /> Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    name="date"
-                    value={form.date}
-                    onChange={handleField}
-                    disabled={isEditMode && !canEdit}
-                  />
-                </Col>
-                <Col md={4}>
-                  <Form.Label><FiClock className="me-1" /> Time</Form.Label>
-                  <Form.Control
-                    type="time"
-                    name="time"
-                    value={form.time}
-                    onChange={handleField}
-                    disabled={isEditMode && !canEdit}
-                  />
-                </Col>
-                {/* Optional duration — sharpens the company hub's "events at
-                    your place" count (else it assumes a 4h window). */}
-                <Col md={4}>
-                  <Form.Label><FiClock className="me-1" /> Duration</Form.Label>
-                  <Form.Select
-                    name="duration_min"
-                    value={form.duration_min}
-                    onChange={handleField}
-                    disabled={isEditMode && !canEdit}
-                  >
-                    <option value="">Not set</option>
-                    <option value="60">1 hour</option>
-                    <option value="90">1.5 hours</option>
-                    <option value="120">2 hours</option>
-                    <option value="180">3 hours</option>
-                    <option value="240">4 hours</option>
-                    <option value="360">6 hours</option>
-                    <option value="480">8 hours</option>
-                  </Form.Select>
-                </Col>
-
-                <Col xs={12} style={{ position: "relative" }}>
-                  <Form.Label><FiMapPin className="me-1" /> Location</Form.Label>
-                  <Form.Control
-                    name="location"
-                    value={form.location}
-                    onChange={handleLocationChange}
-                    onBlur={() => {
-                      // Delay closing so a click on a suggestion fires first.
-                      setTimeout(() => setShowAddressDropdown(false), 150);
-                    }}
-                    placeholder="Start typing the address..."
-                    autoComplete="off"
-                    disabled={isEditMode && !canEdit}
-                  />
-                  {/* Autocomplete dropdown */}
-                  {showAddressDropdown && addressSuggestions.length > 0 && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        zIndex: 1100,
-                        left: 12, right: 12,
-                        marginTop: 2,
-                        background: "#0f111a",
-                        border: "1px solid #2a2f42",
-                        borderRadius: 8,
-                        maxHeight: 240,
-                        overflowY: "auto",
-                        boxShadow: "0 8px 20px rgba(0,0,0,0.5)",
-                      }}
-                    >
-                      {addressSuggestions.map((sug, i) => (
-                        <div
-                          key={`${sug.lat},${sug.lng},${i}`}
-                          onMouseDown={(e) => {
-                            // onMouseDown fires before onBlur — commit the
-                            // pick before the input closes the dropdown.
-                            e.preventDefault();
-                            handlePickAddress(sug);
-                          }}
-                          style={{
-                            padding: "8px 10px",
-                            cursor: "pointer",
-                            color: "#e9ecef",
-                            fontSize: "0.85rem",
-                            borderBottom: i < addressSuggestions.length - 1 ? "1px solid #2a2f42" : "none",
-                            transition: "background 0.12s",
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.background = "#1e2230"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        >
-                          <FiMapPin className="me-2" style={{ color: "#6366f1" }} />
-                          {sug.label}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {addressSearching && (
-                    <small className="text-secondary d-block mt-1">Searching addresses...</small>
-                  )}
-                  {form.latitude != null && form.longitude != null && !addressSearching && (
-                    <small className="text-secondary d-block mt-1">
-                      {Number(form.latitude).toFixed(5)}, {Number(form.longitude).toFixed(5)}
-                    </small>
-                  )}
-                  {/* View on map — only for existing geolocated events. Closes
-                      the modal and navigates to /map?event=<id> so Mapview
-                      flies to the marker. */}
-                  {isEditMode && form.latitude != null && form.longitude != null && (
-                    <Button
-                      variant="outline-info"
-                      size="sm"
-                      className="mt-2"
-                      onClick={() => {
-                        onHide();
-                        navigate(`/map?event=${eventId}`);
-                      }}
-                    >
-                      <FiMapPin className="me-1" /> View on map
-                    </Button>
-                  )}
-                </Col>
-
-                <Col xs={12}>
-                  <Form.Label>Details</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    name="details"
-                    value={form.details}
-                    onChange={handleField}
-                    placeholder="Notes for participants..."
-                    disabled={isEditMode && !canEdit}
-                  />
-                </Col>
-
-                {/* ─────────── PRO: ticket price ───────────
-                    business / influencer accounts get the editable (Pro) or
-                    locked (free) price control; everyone else just SEES the
-                    price when the event has one. */}
-                {canSetPrice ? (
-                  <Col xs={12}>
-                    <Form.Label>
-                      <FiTag className="me-1" /> Ticket price <span className="text-secondary">(optional)</span>
-                    </Form.Label>
-                    {isPro ? (
-                      <>
-                        <InputGroup>
-                          <InputGroup.Text>€</InputGroup.Text>
-                          <Form.Control
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            name="price"
-                            value={form.price}
-                            onChange={handleField}
-                            placeholder="Free"
-                            disabled={isEditMode && !canEdit}
-                          />
-                        </InputGroup>
-                        <small className="text-secondary">Leave empty for a free event.</small>
-                      </>
-                    ) : (
-                      <div className="sq-pro-lock">
-                        <div className="sq-pro-lock-text">
-                          <FiLock className="me-1" />
-                          Add an entry/ticket price with <strong>Pro</strong>.
-                        </div>
-                        <UpgradePro user={meUser} onUpgraded={handleUpgraded} />
-                      </div>
-                    )}
-                  </Col>
-                ) : (form.price !== "" && form.price != null) ? (
-                  <Col xs={12}>
-                    <Form.Label><FiTag className="me-1" /> Price</Form.Label>
-                    <div className="sq-price-readonly">€ {Number(form.price).toFixed(2)}</div>
-                  </Col>
-                ) : null}
-
-                {/* ─────────── VISIBILITY (public / private) ─────────── */}
-                <Col xs={12}>
-                  <Form.Label>Visibility</Form.Label>
-                  <div className="visibility-toggle">
-                    <button
-                      type="button"
-                      className={`vis-option ${!form.is_public ? "active" : ""}`}
-                      onClick={() => setForm((f) => ({ ...f, is_public: false }))}
-                      disabled={isEditMode && !canEdit}
-                    >
-                      <FiLock className="me-2" />
-                      <span>
-                        <strong>Private</strong>
-                        <small>Only invited friends can see it</small>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`vis-option ${form.is_public ? "active" : ""}`}
-                      onClick={() => setForm((f) => ({ ...f, is_public: true }))}
-                      disabled={isEditMode && !canEdit}
-                    >
-                      <FiGlobe className="me-2" />
-                      <span>
-                        <strong>Public</strong>
-                        <small>All your friends are invited &amp; notified</small>
-                      </span>
-                    </button>
-                  </div>
-                </Col>
-              </Row>
+              <div className="mt-2">{detailsForm}</div>
             </Tab>
 
             {/* ─────────── PARTICIPANTS ─────────── */}
@@ -1847,9 +2165,7 @@ export const EventModal = ({
               title={
                 <span>
                   <FiUsers className="me-1" /> Participants{" "}
-                  <Badge bg="secondary">
-                    {isEditMode ? participants.length : invitedIds.length + 1}
-                  </Badge>
+                  <Badge bg="secondary">{participants.length}</Badge>
                 </span>
               }
             >
@@ -2028,50 +2344,7 @@ export const EventModal = ({
                     </>
                   )}
                 </>
-              ) : (
-                <>
-                  <div className="small text-secondary text-uppercase fw-semibold mb-2">
-                    Invite friends (you can add more later)
-                  </div>
-                  {friends.length === 0 ? (
-                    <div className="small text-secondary">
-                      You don't have any friends yet. Add some on the Friends page.
-                    </div>
-                  ) : (
-                    <ListGroup>
-                      {friends.map((f) => {
-                        const u = f.friend;
-                        if (!u) return null;
-                        const selected = invitedIds.includes(u.id);
-                        return (
-                          <ListGroup.Item
-                            key={u.id}
-                            className="event-participant-row d-flex align-items-center justify-content-between"
-                          >
-                            <div className="d-flex align-items-center gap-2">
-                              {u.profile_picture_url ? (
-                                <img
-                                  src={u.profile_picture_url}
-                                  alt={u.username}
-                                  style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", border: "1px solid #262a36" }}
-                                />
-                              ) : (
-                                <div style={avatarStyle(u.id)}>{initials(u.username)}</div>
-                              )}
-                              <span>{u.username}</span>
-                            </div>
-                            <Form.Check
-                              type="checkbox"
-                              checked={selected}
-                              onChange={() => toggleInvite(u.id)}
-                            />
-                          </ListGroup.Item>
-                        );
-                      })}
-                    </ListGroup>
-                  )}
-                </>
-              )}
+              ) : null}
             </Tab>
 
             {/* ─────────── SUGGESTIONS (creator only) ─────────── */}
@@ -2170,8 +2443,8 @@ export const EventModal = ({
               </Tab>
             )}
 
-            {/* ─────────── CHAT ─────────── */}
-            {isEditMode && (
+            {/* ─────────── CHAT (participants only, same as the backend) ─────────── */}
+            {canChat && (
               <Tab eventKey="chat" title={<span><FiMessageSquare className="me-1" /> Chat</span>}>
                 <div className="chat-box" ref={chatBoxRef}>
                   {messages.length === 0 ? (
@@ -2366,7 +2639,7 @@ export const EventModal = ({
           </span>
         ) : null}
         <Button variant="outline-light" onClick={onHide}>Close</Button>
-        {isEditMode && eventData?.chat_room_id && (
+        {canChat && eventData?.chat_room_id && (
           <Button
             variant="outline-info"
             onClick={() => {
@@ -2387,7 +2660,11 @@ export const EventModal = ({
           <Button onClick={handleSave} disabled={saving || deleting}>
             {saving
               ? <Spinner animation="border" size="sm" />
-              : <><FiSave className="me-1" /> {isEditMode ? "Save changes" : "Create"}</>
+              : <><FiSave className="me-1" /> {isEditMode
+                  ? "Save changes"
+                  : (form.visibility === "private" && invitedIds.length > 0)
+                    ? `Create event · ${invitedIds.length} invited`
+                    : "Create event"}</>
             }
           </Button>
         )}

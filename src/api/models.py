@@ -214,6 +214,11 @@ class Event(db.Model):
     # Public events auto-invite all the creator's friends; private events are
     # only visible to people who were explicitly invited.
     is_public:  Mapped[bool]  = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # True "Public": anyone can find the event on the map and join it, not
+    # only the creator's friends. Only business / influencer accounts (or a
+    # company's team) may set it, so a person's hangout never reaches
+    # strangers. Visibility levels: private < friends (is_public) < public.
+    is_discoverable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     creator_id: Mapped[int]   = mapped_column(ForeignKey("user.id"), nullable=False)
     # Optional: the business this event belongs to. NULL for events created
     # by a regular person. When set, the event shows up in that business's
@@ -306,6 +311,10 @@ class Event(db.Model):
             # Phase 5b — true if a deletion is awaiting manager approval.
             "pending_delete":     bool(self.pending_delete_by),
             "is_public":          bool(self.is_public),
+            "is_discoverable":    bool(self.is_discoverable),
+            "visibility":         ("public" if self.is_discoverable
+                                   else "friends" if self.is_public
+                                   else "private"),
             # Tanda 7B — None | true | false (ver comentario en la columna).
             "happened":           self.happened,
             "creator_id":         self.creator_id,

@@ -178,7 +178,7 @@ const CSS = `
 .status-pill.accepted { background: #4f46e5 !important; }
 .status-pill.creator  { background: #22d3ee !important; color: #0b0d12 !important; }
 
-/* Public / private visibility chip */
+/* Visibility chip: private / friends / public */
 .vis-chip {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 0.68rem; font-weight: 600;
@@ -186,6 +186,7 @@ const CSS = `
   border: 1px solid #262a36; background: #0f111a;
 }
 .vis-chip.public  { color: #22d3ee; border-color: rgba(34,211,238,0.4); }
+.vis-chip.friends { color: #a5b4fc; border-color: rgba(99,102,241,0.4); }
 .vis-chip.private { color: #adb5bd; }
 `;
 
@@ -452,10 +453,18 @@ export const EventsList = () => {
                     </div>
 
                     <div className="mb-2 d-flex flex-wrap gap-2 align-items-center">
-                      <span className={`vis-chip ${e.is_public ? "public" : "private"}`}>
-                        {e.is_public ? <FiGlobe size={12} /> : <FiLock size={12} />}
-                        {e.is_public ? "Public" : "Private"}
-                      </span>
+                      {(() => {
+                        // private / friends (the old is_public) / public (anyone)
+                        const vis = e.visibility || (e.is_public ? "friends" : "private");
+                        return (
+                          <span className={`vis-chip ${vis}`}>
+                            {vis === "public" ? <FiGlobe size={12} />
+                              : vis === "friends" ? <FiUsers size={12} />
+                              : <FiLock size={12} />}
+                            {vis === "public" ? "Public" : vis === "friends" ? "Friends" : "Private"}
+                          </span>
+                        );
+                      })()}
                       {e.price != null && (
                         <span
                           className="vis-chip"

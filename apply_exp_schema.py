@@ -44,5 +44,15 @@ with app.app_context():
     else:
         print("event_participants.confirmed_at already present")
 
+    # 3) True "Public" visibility (anyone can find and join it on the map).
+    ev_cols = [c["name"] for c in inspect(db.engine).get_columns("event")]
+    if "is_discoverable" not in ev_cols:
+        db.session.execute(text(
+            "ALTER TABLE event ADD COLUMN is_discoverable BOOLEAN NOT NULL DEFAULT FALSE"))
+        db.session.commit()
+        print("Added event.is_discoverable")
+    else:
+        print("event.is_discoverable already present")
+
     print("exp_ledger present:", inspect(db.engine).has_table("exp_ledger"))
     print("Done — EXP schema applied to:", url.split("@")[-1] if "@" in url else url)
