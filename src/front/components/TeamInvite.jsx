@@ -26,15 +26,15 @@ const CSS = `
 .team-invite-page {
   min-height: 100dvh;
   background:
-    radial-gradient(1000px 500px at 50% -10%, rgba(99,102,241,0.18), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1000px 500px at 50% -10%, rgba(var(--sq-indigo-rgb), 0.18), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   display: flex; align-items: center; justify-content: center;
   padding: 24px;
 }
 .team-invite-card {
-  background: #161922; border: 1px solid #262a36; border-radius: 16px;
-  max-width: 440px; width: 100%; color: #e9ecef;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 16px;
+  max-width: 440px; width: 100%; color: var(--sq-text);
 }
 `;
 
@@ -87,7 +87,7 @@ export const TeamInvite = () => {
       <style>{CSS}</style>
       <Card className="team-invite-card">
         <Card.Body className="p-4 text-center">
-          <div className="mb-3" style={{ fontSize: 40, color: "#6366f1" }}>
+          <div className="mb-3" style={{ fontSize: 40, color: "var(--sq-indigo)" }}>
             <FiUsers />
           </div>
 
@@ -101,7 +101,7 @@ export const TeamInvite = () => {
             </>
           ) : joined ? (
             <>
-              <div style={{ fontSize: 40, color: "#34d399" }}><FiCheckCircle /></div>
+              <div style={{ fontSize: 40, color: "var(--sq-success)" }}><FiCheckCircle /></div>
               <h5 className="text-light mt-2">You joined the team!</h5>
               <p className="text-secondary small">Redirecting to Manage…</p>
             </>

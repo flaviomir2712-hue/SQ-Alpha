@@ -31,29 +31,29 @@ const CSS = `
 .sq-discover-page {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236,72,153,0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   padding-top: 80px;
   padding-bottom: 110px;
 }
 .sq-discover-page-inner { max-width: 760px; margin: 0 auto; padding: 0 1rem; }
 .sq-discover-page-head {
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;
-  font-weight: 700; font-size: 1.4rem; color: #fff;
+  font-weight: 700; font-size: 1.4rem; color: var(--sq-text-strong);
 }
 .sq-discover-seg {
   display: flex; gap: 0.4rem; margin-bottom: 1.25rem;
-  background: #0f111a; border: 1px solid #262a36; border-radius: 999px; padding: 0.3rem;
+  background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 999px; padding: 0.3rem;
 }
 .sq-discover-seg button {
-  flex: 1; border: none; background: transparent; color: #adb5bd;
+  flex: 1; border: none; background: transparent; color: var(--sq-text-2);
   font-weight: 600; padding: 0.45rem 0.6rem; border-radius: 999px;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .sq-discover-seg button.active {
-  background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong)); color: var(--sq-on-accent);
 }
 `;
 

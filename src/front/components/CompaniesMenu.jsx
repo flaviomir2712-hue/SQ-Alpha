@@ -122,19 +122,19 @@ export const CompaniesMenu = ({ onChanged }) => {
       />
 
       <style>{`
-        .sq-modal .modal-content{background:#161922;color:#e9ecef;border:1px solid #262a36;border-radius:14px;}
-        .sq-modal .modal-header,.sq-modal .modal-footer{border-color:#262a36;}
-        .sq-modal .form-control,.sq-modal .form-select,.sq-modal .form-control:focus,.sq-modal .form-select:focus{background-color:#0f111a!important;color:#e9ecef!important;border-color:#2a2f42!important;box-shadow:none;}
-        .sq-modal .form-control::placeholder{color:#6c757d;}
-        .sq-modal .btn-close{filter:invert(1) grayscale(1) brightness(2);}
-        .sq-companies-menu { min-width: 290px; background: #12141c; border: 1px solid #262a36; }
-        .sq-companies-menu .dropdown-header { color: #8a93a5; text-transform: uppercase; font-size: 0.7rem; }
-        .sq-companies-menu .dropdown-item { color: #e9ecef; }
+        .sq-modal .modal-content{background:var(--sq-surface);color:var(--sq-text);border:1px solid var(--sq-line);border-radius:14px;}
+        .sq-modal .modal-header,.sq-modal .modal-footer{border-color:var(--sq-line);}
+        .sq-modal .form-control,.sq-modal .form-select,.sq-modal .form-control:focus,.sq-modal .form-select:focus{background-color:var(--sq-bg-2)!important;color:var(--sq-text)!important;border-color:var(--sq-line)!important;box-shadow:none;}
+        .sq-modal .form-control::placeholder{color:var(--sq-muted);}
+        .sq-modal .btn-close{filter:var(--sq-close-filter);}
+        .sq-companies-menu { min-width: 290px; background: var(--sq-bg-2); border: 1px solid var(--sq-line); }
+        .sq-companies-menu .dropdown-header { color: var(--sq-text-2); text-transform: uppercase; font-size: 0.7rem; }
+        .sq-companies-menu .dropdown-item { color: var(--sq-text); }
         .sq-company-row {
           display: flex; align-items: center; justify-content: space-between;
           gap: 0.75rem; padding: 0.4rem 0.85rem;
         }
-        .sq-company-name { color: #fff; font-weight: 600; font-size: 0.9rem; }
+        .sq-company-name { color: var(--sq-text-strong); font-weight: 600; font-size: 0.9rem; }
         .sq-company-badges { margin-top: 0.15rem; display: flex; gap: 0.3rem; }
         .sq-company-badges .badge { font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
       `}</style>

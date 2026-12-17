@@ -21,6 +21,8 @@
 // IMPORTANTE: importar este módulo ANTES de renderizar la app — main.jsx
 // lo importa en su primera línea de servicios.
 
+import { adoptAccountTheme } from "./theme";
+
 const BASE = import.meta.env.VITE_BACKEND_URL || "";
 
 export const getStoredUser = () => {
@@ -52,6 +54,8 @@ export const getCsrfToken = () => {
 export const setSession = (user, csrfToken) => {
   if (user && typeof user === "object") {
     localStorage.setItem("user", JSON.stringify(user));
+    // The account's appearance choice follows the user to this device.
+    adoptAccountTheme(user);
   }
   if (typeof csrfToken === "string" && csrfToken) {
     localStorage.setItem("csrf_token", csrfToken);

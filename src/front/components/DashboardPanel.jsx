@@ -16,46 +16,46 @@ const WINDOWS = [
 ];
 
 const CSS = `
-.sq-dash { padding: 0.5rem 0 2rem; color: #e9ecef; }
+.sq-dash { padding: 0.5rem 0 2rem; color: var(--sq-text); }
 .sq-dash-windows { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.25rem; }
 .sq-dash-win {
-  background: #161922; border: 1px solid #262a36; color: #adb5bd;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); color: var(--sq-text-2);
   border-radius: 999px; padding: 6px 14px; font-size: 0.8rem; cursor: pointer;
   transition: all .15s ease;
 }
-.sq-dash-win:hover { color: #fff; border-color: #3a3f4d; }
+.sq-dash-win:hover { color: var(--sq-text-strong); border-color: var(--sq-line-2); }
 .sq-dash-win.active {
-  background: linear-gradient(135deg,#6366f1,#ec4899); color: #fff; border-color: transparent;
+  background: linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a)); color: var(--sq-on-accent); border-color: transparent;
 }
 .sq-dash-hero {
-  background: #0b0d12; border: 1px solid #262a36; border-radius: 14px;
+  background: var(--sq-bg); border: 1px solid var(--sq-line); border-radius: 14px;
   padding: 1.25rem 1.5rem; margin-bottom: 1rem; text-align: center;
 }
-.sq-dash-hero .label { font-size: 0.72rem; letter-spacing: .08em; text-transform: uppercase; color: #6c757d; }
+.sq-dash-hero .label { font-size: 0.72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--sq-muted); }
 .sq-dash-hero .value { font-size: 2.4rem; font-weight: 800; line-height: 1.1;
-  background: linear-gradient(135deg,#818cf8,#f472b6); -webkit-background-clip: text;
+  background: linear-gradient(135deg,var(--sq-indigo-soft),var(--sq-pink-soft)); -webkit-background-clip: text;
   background-clip: text; -webkit-text-fill-color: transparent; }
 .sq-dash-card {
-  background: #161922; border: 1px solid #262a36; border-radius: 14px;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 14px;
   padding: 1rem 1.1rem; margin-bottom: 0.85rem;
 }
 .sq-dash-card .ttl {
   font-size: 0.72rem; letter-spacing: .07em; text-transform: uppercase;
-  color: #8b91a0; display: flex; align-items: center; gap: 6px; margin-bottom: 0.6rem;
+  color: var(--sq-text-2); display: flex; align-items: center; gap: 6px; margin-bottom: 0.6rem;
 }
 .sq-dash-row { display: flex; align-items: center; justify-content: space-between; }
-.sq-dash-num { font-size: 1.5rem; font-weight: 700; color: #fff; }
-.sq-bar { height: 10px; border-radius: 999px; background: #0b0d12; overflow: hidden; display: flex; }
+.sq-dash-num { font-size: 1.5rem; font-weight: 700; color: var(--sq-text-strong); }
+.sq-bar { height: 10px; border-radius: 999px; background: var(--sq-bg); overflow: hidden; display: flex; }
 .sq-bar > span { display: block; height: 100%; }
-.sq-seg-a { background: linear-gradient(90deg,#6366f1,#818cf8); }
-.sq-seg-b { background: #2a2f3c; }
+.sq-seg-a { background: linear-gradient(90deg,var(--sq-grad-b),var(--sq-indigo-soft)); }
+.sq-seg-b { background: var(--sq-surface-2); }
 .sq-age-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 0.8rem; }
-.sq-age-row .lab { width: 48px; color: #adb5bd; flex-shrink: 0; }
-.sq-age-row .track { flex: 1; height: 8px; border-radius: 999px; background: #0b0d12; overflow: hidden; }
-.sq-age-row .fill { height: 100%; background: linear-gradient(90deg,#6366f1,#ec4899); }
-.sq-age-row .cnt { width: 28px; text-align: right; color: #6c757d; }
-.sq-dash-muted { color: #6c757d; font-style: italic; font-size: 0.85rem; }
-.sq-dash-split-legend { display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 6px; color: #adb5bd; }
+.sq-age-row .lab { width: 48px; color: var(--sq-text-2); flex-shrink: 0; }
+.sq-age-row .track { flex: 1; height: 8px; border-radius: 999px; background: var(--sq-bg); overflow: hidden; }
+.sq-age-row .fill { height: 100%; background: linear-gradient(90deg,var(--sq-grad-b),var(--sq-grad-a)); }
+.sq-age-row .cnt { width: 28px; text-align: right; color: var(--sq-muted); }
+.sq-dash-muted { color: var(--sq-muted); font-style: italic; font-size: 0.85rem; }
+.sq-dash-split-legend { display: flex; justify-content: space-between; font-size: 0.78rem; margin-top: 6px; color: var(--sq-text-2); }
 `;
 
 const StatCard = ({ icon, label, value }) => (
@@ -127,7 +127,7 @@ export const DashboardPanel = ({ scope = "business", businessId = null }) => {
               <div className="sq-dash-muted">Not enough data yet to show this safely.</div>
             ) : (
               <>
-                <div style={{ marginBottom: 8, color: "#fff" }}>
+                <div style={{ marginBottom: 8, color: "var(--sq-text-strong)" }}>
                   Mostly <strong>{age.dominant || "—"}</strong>
                 </div>
                 {age.buckets.map((b) => (

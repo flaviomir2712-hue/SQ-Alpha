@@ -67,40 +67,40 @@ const fileToBase64 = (file) =>
 // =====================================================
 const PROFILE_CSS = `
 .profile-modal .modal-content {
-  background: #161922;
-  color: #e9ecef;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  color: var(--sq-text);
+  border: 1px solid var(--sq-line);
   border-radius: 14px;
 }
 .profile-modal .modal-header,
 .profile-modal .modal-footer {
-  border-color: #262a36;
+  border-color: var(--sq-line);
 }
 .profile-modal .form-control,
 .profile-modal .form-control:focus {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   box-shadow: none;
 }
-.profile-modal .form-control::placeholder { color: #6c757d; }
+.profile-modal .form-control::placeholder { color: var(--sq-muted); }
 .profile-modal .form-label {
-  color: #adb5bd;
+  color: var(--sq-text-2);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .profile-stat {
-  background: #0f111a;
-  border: 1px solid #262a36;
+  background: var(--sq-bg-2);
+  border: 1px solid var(--sq-line);
   border-radius: 12px;
   padding: 1rem;
   text-align: center;
 }
-.profile-stat .stat-value { font-size: 1.6rem; font-weight: 700; color: #fff; }
+.profile-stat .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--sq-text-strong); }
 .profile-stat .stat-label {
   font-size: 0.8rem;
-  color: #adb5bd;
+  color: var(--sq-text-2);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -108,9 +108,9 @@ const PROFILE_CSS = `
   width: 110px;
   height: 110px;
   border-radius: 50%;
-  border: 3px solid #6366f1;
+  border: 3px solid var(--sq-indigo);
   object-fit: cover;
-  background: #0f111a;
+  background: var(--sq-bg-2);
   display: flex;
 }
 .profile-avatar-fallback {
@@ -119,11 +119,11 @@ const PROFILE_CSS = `
   justify-content: center;
   font-size: 2.4rem;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1, #ec4899);
+  color: var(--sq-on-accent);
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a));
 }
-.activity-bar .progress { background: #0f111a; height: 14px; border-radius: 10px; }
-.activity-bar .progress-bar { background: linear-gradient(90deg, #6366f1, #ec4899); }
+.activity-bar .progress { background: var(--sq-bg-2); height: 14px; border-radius: 10px; }
+.activity-bar .progress-bar { background: linear-gradient(90deg, var(--sq-grad-b), var(--sq-grad-a)); }
 
 /* Photo picker (replaces the old URL input) */
 .profile-photo-picker {
@@ -136,10 +136,10 @@ const PROFILE_CSS = `
 .profile-photo-empty {
   width: 110px; height: 110px;
   border-radius: 50%;
-  border: 3px dashed #2a2f42;
+  border: 3px dashed var(--sq-line);
   display: flex; align-items: center; justify-content: center;
-  color: #6c757d;
-  background: #0f111a;
+  color: var(--sq-muted);
+  background: var(--sq-bg-2);
 }
 
 /* Hide the bottom navbar while any Bootstrap modal is open so the

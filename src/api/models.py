@@ -86,6 +86,13 @@ class User(db.Model):
     premium_coins: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0")
 
+    # ── appearance ──────────────────────────────────
+    # "system" follows the phone's light/dark setting; "light" / "dark"
+    # force one. Saved on the account so it follows the user to every
+    # device (the browser also keeps a local copy for the first paint).
+    theme: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="system", server_default="system")
+
     # An owner (account_type == 'business') can manage several businesses;
     # this powers the dropdown profile-switcher in the wireframe.
     businesses: Mapped[list["Business"]] = relationship(
@@ -166,6 +173,7 @@ class User(db.Model):
             "is_pro":              self.is_pro(),
             "is_premium":          self.is_premium(),
             "premium_coins":       self.premium_coins or 0,
+            "theme":               self.theme or "system",
             "subscription":        (self.personal_subscription().serialize()
                                     if self.personal_subscription() else None),
             "created_at":          self.created_at.isoformat() + "Z" if self.created_at else None,

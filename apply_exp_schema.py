@@ -3,8 +3,7 @@ to use (Postgres via DATABASE_URL, or the SQLite dev fallback).
 
 Run it from the repo root, in the same environment your app runs in:
 
-    python apply_exp_schema.pypipenv run python apply_exp_schema.py
-    # or, if you use pipenv:   
+    pipenv run python apply_exp_schema.py
 
 Safe to run more than once — it only creates what's missing.
 """
@@ -53,6 +52,17 @@ with app.app_context():
         print("Added event.is_discoverable")
     else:
         print("event.is_discoverable already present")
+
+    # 4) Appearance (System / Light / Dark) saved on the account.
+    #    "user" is quoted: it's a reserved word in Postgres.
+    user_cols = [c["name"] for c in inspect(db.engine).get_columns("user")]
+    if "theme" not in user_cols:
+        db.session.execute(text(
+            'ALTER TABLE "user" ADD COLUMN theme VARCHAR(10) NOT NULL DEFAULT \'system\''))
+        db.session.commit()
+        print("Added user.theme")
+    else:
+        print("user.theme already present")
 
     print("exp_ledger present:", inspect(db.engine).has_table("exp_ledger"))
     print("Done — EXP schema applied to:", url.split("@")[-1] if "@" in url else url)

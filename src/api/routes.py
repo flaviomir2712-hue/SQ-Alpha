@@ -143,6 +143,9 @@ CHAT_EDIT_WINDOW = timedelta(minutes=15)
 # JWT lifetime — coherent across all create_access_token calls.
 JWT_LIFETIME = timedelta(days=7)
 
+# Appearance choices a user can save (see User.theme).
+THEMES = ("system", "light", "dark")
+
 # Reminder look-ahead window: only "going" events starting within this
 # window from now get an event_reminder notif. Bounded per-user and
 # idempotent — see _dispatch_my_reminders below.
@@ -176,8 +179,14 @@ def _delete_friend_request_notifications(friendship_id):
             db.session.delete(n)
 
 
+# Both invite flavours carry the same Going / Maybe / Not going buttons:
+# "event_invite" (private event) and "event_public" (friends event).
+EVENT_INVITE_NOTIF_TYPES = ("event_invite", "event_public")
+
+
 def _delete_event_invite_notifications(event_id, user_id=None):
-    q = Notification.query.filter_by(type="event_invite")
+    q = Notification.query.filter(
+        Notification.type.in_(EVENT_INVITE_NOTIF_TYPES))
     if user_id is not None:
         q = q.filter_by(user_id=user_id)
     for n in q.all():
@@ -233,13 +242,48 @@ def _mark_friend_request_notifications_read(friendship_id, status=None):
             n.payload = payload
 
 
-def _mark_event_invite_notifications_read(event_id, user_id=None):
-    q = Notification.query.filter_by(type="event_invite")
-    if user_id is not None:
-        q = q.filter_by(user_id=user_id)
+def _clear_event_invite_notifications(event_id, user_id):
+    """The invitee answered (going / maybe / not going), from the bell or
+    from anywhere else: the invite notification has done its job, so it
+    goes away instead of asking again. Returns how many were removed so
+    the caller can ping the bell AFTER the commit."""
+    removed = 0
+    q = Notification.query.filter(
+        Notification.type.in_(EVENT_INVITE_NOTIF_TYPES),
+        Notification.user_id == user_id)
     for n in q.all():
         if (n.payload or {}).get("event_id") == event_id:
-            n.is_read = True
+            db.session.delete(n)
+            removed += 1
+    return removed
+
+
+def _ping_bell(user_id):
+    """Tell the user's open tabs to refetch the bell (same socket event
+    the client already listens to for new notifications)."""
+    emit_to_user(user_id, "notification:new", {"type": "cleared"})
+
+
+def _prune_answered_invite_notifications(user_id):
+    """Invite notifications whose invitation no longer exists (already
+    answered, removed, or the event is gone). Cleans up rows created
+    before invites were cleared on answer. Commits only if it changed
+    something."""
+    notifs = Notification.query.filter(
+        Notification.type.in_(EVENT_INVITE_NOTIF_TYPES),
+        Notification.user_id == user_id).all()
+    if not notifs:
+        return
+    pending = {
+        inv.event_id for inv in
+        EventInvitation.query.filter_by(user_id=user_id).all()
+    }
+    stale = [n for n in notifs
+             if (n.payload or {}).get("event_id") not in pending]
+    for n in stale:
+        db.session.delete(n)
+    if stale:
+        db.session.commit()
 
 
 def _mark_invite_suggestion_notifications_read(event_id, suggestion_id=None):
@@ -1494,11 +1538,11 @@ def respond_event(event_id):
         if response == "not_going":
             # Decline the invitation
             db.session.delete(inv)
-            _mark_event_invite_notifications_read(
-                event_id, user_id=current_user_id)
+            _clear_event_invite_notifications(event_id, current_user_id)
             _notify_rsvp_changed(event, responder, "not_going")
             db.session.commit()
             _emit_event_ping(event, "rsvp")
+            _ping_bell(current_user_id)
             return jsonify({
                 "msg": "Invitation declined",
                 "event": event.serialize(current_user_id=current_user_id),
@@ -1507,8 +1551,7 @@ def respond_event(event_id):
         if responder not in event.participants:
             event.participants.append(responder)
         db.session.delete(inv)
-        _mark_event_invite_notifications_read(
-            event_id, user_id=current_user_id)
+        _clear_event_invite_notifications(event_id, current_user_id)
         db.session.flush()
         db.session.execute(
             text(
@@ -1518,6 +1561,7 @@ def respond_event(event_id):
         _notify_rsvp_changed(event, responder, response)
         db.session.commit()
         _emit_event_ping(event, "rsvp")
+        _ping_bell(current_user_id)
         return jsonify({
             "msg": "Invitation accepted",
             "event": event.serialize(current_user_id=current_user_id),
@@ -1546,9 +1590,13 @@ def respond_event(event_id):
         # Mismo click → mismo valor → sin notif duplicada.
         if previous_rsvp != response:
             _notify_rsvp_changed(event, responder, response)
+        # Already in the event: any leftover invite notification is stale.
+        cleared = _clear_event_invite_notifications(event_id, current_user_id)
         db.session.commit()
         if previous_rsvp != response:
             _emit_event_ping(event, "rsvp")
+        if cleared:
+            _ping_bell(current_user_id)
         return jsonify({
             "msg": "RSVP updated" if previous_rsvp != response else "RSVP unchanged",
             "event": event.serialize(current_user_id=current_user_id),
@@ -1644,7 +1692,7 @@ def accept_event_invitation(event_id):
     if user not in event.participants:
         event.participants.append(user)
     db.session.delete(inv)
-    _mark_event_invite_notifications_read(event_id, user_id=current_user_id)
+    _clear_event_invite_notifications(event_id, current_user_id)
     db.session.flush()
     db.session.execute(
         text("UPDATE event_participants SET rsvp = 'going' WHERE event_id = :eid AND user_id = :uid"),
@@ -1653,6 +1701,7 @@ def accept_event_invitation(event_id):
     _notify_rsvp_changed(event, user, "going")
     db.session.commit()
     _emit_event_ping(event, "rsvp")
+    _ping_bell(current_user_id)
     return jsonify({"msg": "Invitation accepted", "event": event.serialize(current_user_id=current_user_id)}), 200
 
 
@@ -1672,10 +1721,11 @@ def refuse_event_invitation(event_id):
 
     responder = db.session.get(User, current_user_id)
     db.session.delete(inv)
-    _mark_event_invite_notifications_read(event_id, user_id=current_user_id)
+    _clear_event_invite_notifications(event_id, current_user_id)
     _notify_rsvp_changed(event, responder, "not_going")
     db.session.commit()
     _emit_event_ping(event, "rsvp")
+    _ping_bell(current_user_id)
     return jsonify({"msg": "Invitation refused"}), 200
 
 
@@ -2794,6 +2844,12 @@ def update_my_profile():
     editable = ["username", "first_name", "last_name", "city", "bio",
                 "profile_picture_url", "birthdate", "phone"]
 
+    # Appearance: System / Light / Dark (the switch in My Profile).
+    if "theme" in body:
+        if body["theme"] not in THEMES:
+            return jsonify({"msg": "theme must be one of: system, light, dark"}), 400
+        user.theme = body["theme"]
+
     new_username = body.get("username")
     if new_username and new_username != user.username:
         clash = User.query.filter(
@@ -3210,6 +3266,11 @@ def list_notifications():
         _dispatch_my_event_confirmations(current_user_id)
     except Exception:
         db.session.rollback()
+    # Invites already answered (or gone) never come back to the bell.
+    try:
+        _prune_answered_invite_notifications(current_user_id)
+    except Exception:
+        db.session.rollback()
     q = Notification.query.filter_by(user_id=current_user_id)
     if request.args.get("only_unread") in ("1", "true", "True"):
         q = q.filter_by(is_read=False)
@@ -3230,6 +3291,10 @@ def notifications_unread_count():
     # Tanda 7B — post-event confirmation question for creators.
     try:
         _dispatch_my_event_confirmations(current_user_id)
+    except Exception:
+        db.session.rollback()
+    try:
+        _prune_answered_invite_notifications(current_user_id)
     except Exception:
         db.session.rollback()
     count = Notification.query.filter_by(

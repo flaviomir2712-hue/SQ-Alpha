@@ -20,26 +20,26 @@ const CSS = `
 .following-page {
   min-height: 100dvh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236,72,153,0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   padding-top: 80px;
   padding-bottom: calc(100px + env(safe-area-inset-bottom));
   overflow-x: hidden;
   overflow-x: clip;
 }
 .follow-card {
-  background: #161922; border: 1px solid #262a36; border-radius: 14px;
-  color: #e9ecef; cursor: pointer; overflow: hidden;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 14px;
+  color: var(--sq-text); cursor: pointer; overflow: hidden;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.follow-card:hover { border-color: #3a3f55; box-shadow: 0 8px 24px rgba(0,0,0,0.35); transform: translateY(-2px); }
-.follow-card-img { width: 100%; height: 130px; object-fit: cover; border-bottom: 1px solid #262a36; }
+.follow-card:hover { border-color: var(--sq-line-2); box-shadow: 0 8px 24px rgba(0,0,0,0.35); transform: translateY(-2px); }
+.follow-card-img { width: 100%; height: 130px; object-fit: cover; border-bottom: 1px solid var(--sq-line); }
 .follow-card-noimg {
-  width: 100%; height: 130px; background: #0b0d12;
-  display: flex; align-items: center; justify-content: center; color: #3a3f55;
-  border-bottom: 1px solid #262a36;
+  width: 100%; height: 130px; background: var(--sq-bg);
+  display: flex; align-items: center; justify-content: center; color: var(--sq-line-2);
+  border-bottom: 1px solid var(--sq-line);
 }
 `;
 
@@ -107,7 +107,7 @@ export const Following = () => {
                           style={{ width: 48, height: 48, borderRadius: 12, objectFit: "cover", flexShrink: 0 }}
                         />
                       ) : (
-                        <div style={{ width: 48, height: 48, borderRadius: 12, background: "#161922", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <div style={{ width: 48, height: 48, borderRadius: 12, background: "var(--sq-surface)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                           <FiBriefcase size={22} />
                         </div>
                       )}
@@ -124,7 +124,7 @@ export const Following = () => {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: "0.72rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#9aa0b4", fontWeight: 600, marginBottom: 8 }}>
+                    <div style={{ fontSize: "0.72rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--sq-text-2)", fontWeight: 600, marginBottom: 8 }}>
                       Upcoming events
                     </div>
                     {b.upcoming_events && b.upcoming_events.length > 0 ? (
@@ -133,7 +133,7 @@ export const Following = () => {
                           <div
                             key={ev.id}
                             className="d-flex align-items-center justify-content-between p-2"
-                            style={{ background: "#0b0d12", border: "1px solid #262a36", borderRadius: 10, cursor: "pointer" }}
+                            style={{ background: "var(--sq-bg)", border: "1px solid var(--sq-line)", borderRadius: 10, cursor: "pointer" }}
                             onClick={() => navigate(`/map?event=${ev.id}`)}
                           >
                             <div style={{ minWidth: 0 }}>

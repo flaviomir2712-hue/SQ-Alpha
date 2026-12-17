@@ -108,35 +108,35 @@ const FRIENDS_CSS = `
 .friends-page {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236, 72, 153, 0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   padding-top: 80px;
 }
 .friends-card {
-  background: #161922;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  border: 1px solid var(--sq-line);
   border-radius: 14px;
-  color: #e9ecef;
+  color: var(--sq-text);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .friends-card:hover {
-  border-color: #3a3f55;
+  border-color: var(--sq-line-2);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   transform: translateY(-2px);
 }
 .friends-page .form-control,
 .friends-page .form-control:focus {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   box-shadow: none;
 }
-.friends-page .form-control::placeholder { color: #6c757d; }
-.friends-tabs { border-bottom: 1px solid #262a36; }
+.friends-page .form-control::placeholder { color: var(--sq-muted); }
+.friends-tabs { border-bottom: 1px solid var(--sq-line); }
 .friends-tabs .nav-link {
-  color: #adb5bd;
+  color: var(--sq-text-2);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -144,13 +144,13 @@ const FRIENDS_CSS = `
   font-weight: 500;
 }
 .friends-tabs .nav-link:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--sq-text-strong);
+  background: rgba(var(--sq-ink-rgb), 0.03);
 }
 .friends-tabs .nav-link.active {
-  color: #fff;
+  color: var(--sq-text-strong);
   background: transparent;
-  border-bottom: 2px solid #6366f1;
+  border-bottom: 2px solid var(--sq-indigo);
 }
 .friends-page .list-group-item { padding: 1rem 1.25rem; }
 .friends-page .min-w-0 { min-width: 0; }
@@ -166,7 +166,7 @@ const FRIENDS_CSS = `
   /* Clip cualquier hijo que se pase. La columna de texto se trunca abajo. */
   overflow: hidden;
 }
-.friend-row-link:hover { color: #fff; }
+.friend-row-link:hover { color: var(--sq-text-strong); }
 
 /* ── FIX bug #4 — Estado de request se superpone con info ────────
    Cada fila de incoming/outgoing es:
@@ -248,7 +248,7 @@ const avatarStyle = (seed) => ({
   height: 44,
   borderRadius: "50%",
   background: `linear-gradient(135deg, hsl(${seed % 360},70%,40%), hsl(${(seed * 7) % 360},70%,25%))`,
-  color: "#fff",
+  color: "var(--sq-text-strong)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
@@ -281,9 +281,9 @@ const firstSentence = (bio) => {
 // color de su nivel (lo envía /friends como friend.activity_level).
 // Misma paleta que el activity bar del perfil: gris / cian / verde.
 const RING_COLORS = {
-  "Low activity": "#7d6c7a",
-  "Active":       "#22d3ee",
-  "Very active":  "#22c55e",
+  "Low activity": "var(--sq-muted)",
+  "Active":       "var(--sq-info)",
+  "Very active":  "var(--sq-success)",
 };
 const ringStyle = (level) => ({
   border: `3px solid ${RING_COLORS[level] || RING_COLORS["Low activity"]}`,
@@ -691,8 +691,8 @@ export const Friends = () => {
                           )}
                         </div>
                         {(u.premium_coins || 0) > 0 && (
-                          <div className="small" style={{ color: "#f5d678" }}>
-                            <FiStar style={{ verticalAlign: "-2px", color: "#f5b301" }} /> {u.premium_coins}
+                          <div className="small" style={{ color: "var(--sq-gold)" }}>
+                            <FiStar style={{ verticalAlign: "-2px", color: "var(--sq-gold)" }} /> {u.premium_coins}
                           </div>
                         )}
                       </div>

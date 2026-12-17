@@ -1,0 +1,238 @@
+/* ╔════════════════════════════════════════════════════════════════╗
+   ║  SideQuest — theme.css  ("Evolved" palette, light + dark)       ║
+   ║                                                                 ║
+   ║  Every colour in the app comes from these variables. To change  ║
+   ║  a colour, change it HERE — never hard-code a hex in a page.    ║
+   ║                                                                 ║
+   ║  <html data-theme="light|dark"> is set by services/theme.js     ║
+   ║  (and before the first paint by the tiny script in index.html). ║
+   ║                                                                 ║
+   ║  Roles:                                                         ║
+   ║    pink    → actions (Create, Going, Invite, badges)            ║
+   ║    indigo  → EXP, levels, brand accents                         ║
+   ║    success → friendship strong / confirmed                      ║
+   ║    warn    → friendship fading / attention                      ║
+   ║  *-rgb      → "r, g, b" triplets for rgba(var(--x-rgb), .15)    ║
+   ║  *-strong   → for solid button backgrounds under white text     ║
+   ║  *-tint     → soft background behind a coloured label           ║
+   ╚════════════════════════════════════════════════════════════════╝ */
+
+:root,
+:root[data-theme="dark"] {
+	color-scheme: dark;
+
+	/* grounds */
+	--sq-bg: #0d0c15;
+	--sq-bg-2: #11101a;
+	--sq-surface: #1b1a27;
+	--sq-surface-2: #252436;
+	--sq-line: #35344c;
+	--sq-line-2: #45445e;
+	--sq-bg-rgb: 13, 12, 21;
+
+	/* text */
+	--sq-text-strong: #ffffff;
+	--sq-text: #f2f1fa;
+	--sq-text-2: #a3a1b8;
+	--sq-muted: #8e8ca6;
+	--sq-on-accent: #ffffff;
+	/* "ink" = the colour of fine lines / hover washes: white on dark */
+	--sq-ink-rgb: 255, 255, 255;
+
+	/* pink — actions */
+	--sq-pink: #ff5c7a;
+	--sq-pink-strong: #e8457a;
+	--sq-pink-soft: #ff8fa6;
+	--sq-pink-rgb: 255, 92, 122;
+
+	/* indigo — EXP / brand */
+	--sq-indigo: #8b8bff;
+	--sq-indigo-strong: #6366f1;
+	--sq-indigo-soft: #b4b8ff;
+	--sq-indigo-tint: #2a2852;
+	--sq-indigo-rgb: 139, 139, 255;
+	--sq-purple: #b07cff;
+
+	/* gradient used on the main buttons (white text on top) */
+	--sq-grad-a: #e8457a;
+	--sq-grad-b: #6366f1;
+
+	/* status */
+	--sq-success: #4fdba0;
+	--sq-success-strong: #15803d;
+	--sq-success-tint: #12362a;
+	--sq-success-rgb: 79, 219, 160;
+	--sq-warn: #f5b85a;
+	--sq-danger: #ff6b6b;
+	--sq-danger-strong: #dc3545;
+	--sq-danger-tint: #3a1518;
+	--sq-danger-rgb: 255, 107, 107;
+	--sq-info: #22d3ee;
+	--sq-info-rgb: 34, 211, 238;
+	--sq-gold: #facc15;
+	--sq-gold-tint: #3a2e12;
+	--sq-gold-rgb: 250, 204, 21;
+
+	/* image filters: the logo PNG is black, close buttons and map
+	   control icons are dark SVGs — flipped to light on dark screens */
+	--sq-logo-filter: brightness(0) invert(1);
+	--sq-close-filter: invert(1) grayscale(1) brightness(2);
+	--sq-icon-invert: invert(0.85) hue-rotate(180deg);
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+
+	--sq-bg: #f7f6fc;
+	--sq-bg-2: #f7f6fc;
+	--sq-surface: #ffffff;
+	--sq-surface-2: #eeedf7;
+	--sq-line: #dddbec;
+	--sq-line-2: #c9c7dc;
+	--sq-bg-rgb: 247, 246, 252;
+
+	--sq-text-strong: #17162a;
+	--sq-text: #17162a;
+	--sq-text-2: #5b5976;
+	--sq-muted: #6a6886;
+	--sq-on-accent: #ffffff;
+	--sq-ink-rgb: 23, 22, 42;
+
+	--sq-pink: #d81e5b;
+	--sq-pink-strong: #b8174c;
+	--sq-pink-soft: #c2185b;
+	--sq-pink-rgb: 216, 30, 91;
+
+	--sq-indigo: #5151d1;
+	--sq-indigo-strong: #4338ca;
+	--sq-indigo-soft: #5b5bd6;
+	--sq-indigo-tint: #e6e6fa;
+	--sq-indigo-rgb: 81, 81, 209;
+	--sq-purple: #7c3aed;
+
+	--sq-grad-a: #d81e5b;
+	--sq-grad-b: #5151d1;
+
+	--sq-success: #0f7a55;
+	--sq-success-strong: #0f7a55;
+	--sq-success-tint: #ddf3ea;
+	--sq-success-rgb: 15, 122, 85;
+	--sq-warn: #9a5800;
+	--sq-danger: #c81e1e;
+	--sq-danger-strong: #c81e1e;
+	--sq-danger-tint: #fce4e4;
+	--sq-danger-rgb: 200, 30, 30;
+	--sq-info: #0e7490;
+	--sq-info-rgb: 14, 116, 144;
+	--sq-gold: #8a5a00;
+	--sq-gold-tint: #fbf1d8;
+	--sq-gold-rgb: 138, 90, 0;
+
+	--sq-logo-filter: brightness(0) invert(0.08);
+	--sq-close-filter: none;
+	--sq-icon-invert: none;
+}
+
+/* ── Bootstrap follows the same theme ─────────────────────────────
+   Components we didn't restyle (modals, dropdowns, forms, close
+   buttons) read these. */
+:root[data-theme] {
+	--bs-body-bg: var(--sq-bg-2);
+	--bs-body-color: var(--sq-text);
+	--bs-emphasis-color: var(--sq-text-strong);
+	--bs-secondary-color: var(--sq-text-2);
+	--bs-tertiary-color: var(--sq-muted);
+	--bs-secondary-bg: var(--sq-surface-2);
+	--bs-tertiary-bg: var(--sq-surface);
+	--bs-border-color: var(--sq-line);
+	--bs-link-color: var(--sq-indigo);
+	--bs-link-hover-color: var(--sq-indigo-soft);
+	--bs-link-color-rgb: var(--sq-indigo-rgb);
+	--bs-heading-color: var(--sq-text-strong);
+}
+
+/* Bootstrap "primary" (its default blue) becomes the action pink. */
+:root[data-theme] {
+	--bs-primary: var(--sq-pink-strong);
+	--bs-primary-rgb: var(--sq-pink-rgb);
+}
+:root[data-theme] .btn-primary {
+	--bs-btn-color: var(--sq-on-accent);
+	--bs-btn-bg: var(--sq-pink-strong);
+	--bs-btn-border-color: var(--sq-pink-strong);
+	--bs-btn-hover-color: var(--sq-on-accent);
+	--bs-btn-hover-bg: var(--sq-pink);
+	--bs-btn-hover-border-color: var(--sq-pink);
+	--bs-btn-active-color: var(--sq-on-accent);
+	--bs-btn-active-bg: var(--sq-pink);
+	--bs-btn-active-border-color: var(--sq-pink);
+	--bs-btn-disabled-color: var(--sq-on-accent);
+	--bs-btn-disabled-bg: var(--sq-pink-strong);
+	--bs-btn-disabled-border-color: var(--sq-pink-strong);
+	--bs-btn-focus-shadow-rgb: var(--sq-pink-rgb);
+}
+:root[data-theme] .btn-outline-primary {
+	--bs-btn-color: var(--sq-pink);
+	--bs-btn-border-color: var(--sq-pink);
+	--bs-btn-hover-color: var(--sq-on-accent);
+	--bs-btn-hover-bg: var(--sq-pink-strong);
+	--bs-btn-hover-border-color: var(--sq-pink-strong);
+	--bs-btn-active-color: var(--sq-on-accent);
+	--bs-btn-active-bg: var(--sq-pink-strong);
+	--bs-btn-active-border-color: var(--sq-pink-strong);
+	--bs-btn-focus-shadow-rgb: var(--sq-pink-rgb);
+}
+:root[data-theme] .bg-primary { background-color: var(--sq-pink-strong) !important; }
+:root[data-theme] .text-primary { color: var(--sq-pink) !important; }
+:root[data-theme] .form-control:focus,
+:root[data-theme] .form-select:focus,
+:root[data-theme] .form-check-input:focus {
+	border-color: var(--sq-indigo);
+	box-shadow: 0 0 0 0.2rem rgba(var(--sq-indigo-rgb), 0.25);
+}
+:root[data-theme] .form-check-input:checked {
+	background-color: var(--sq-pink-strong);
+	border-color: var(--sq-pink-strong);
+}
+
+/* Bootstrap helper classes that assumed a dark screen. In the light
+   theme "light text" must become dark text, or it disappears. */
+:root[data-theme="light"] .text-light { color: var(--sq-text) !important; }
+/* Modals use closeVariant="white" (a white ✕ for dark screens): keep the
+   ✕ dark on light screens so it stays visible. */
+:root[data-theme="light"] .btn-close-white { filter: none !important; }
+:root[data-theme="light"] .text-white { color: var(--sq-text-strong) !important; }
+:root[data-theme="light"] .bg-dark { background-color: var(--sq-surface) !important; }
+:root[data-theme="light"] .btn-outline-light {
+	--bs-btn-color: var(--sq-text);
+	--bs-btn-border-color: var(--sq-line-2);
+	--bs-btn-hover-color: var(--sq-text-strong);
+	--bs-btn-hover-bg: var(--sq-surface-2);
+	--bs-btn-hover-border-color: var(--sq-line-2);
+	--bs-btn-active-color: var(--sq-text-strong);
+	--bs-btn-active-bg: var(--sq-surface-2);
+	--bs-btn-active-border-color: var(--sq-line-2);
+	--bs-btn-disabled-color: var(--sq-muted);
+	--bs-btn-disabled-border-color: var(--sq-line);
+}
+:root[data-theme="light"] .btn-dark {
+	--bs-btn-color: var(--sq-text);
+	--bs-btn-bg: var(--sq-surface-2);
+	--bs-btn-border-color: var(--sq-line);
+	--bs-btn-hover-color: var(--sq-text-strong);
+	--bs-btn-hover-bg: var(--sq-line);
+	--bs-btn-hover-border-color: var(--sq-line-2);
+	--bs-btn-active-color: var(--sq-text-strong);
+	--bs-btn-active-bg: var(--sq-line);
+	--bs-btn-active-border-color: var(--sq-line-2);
+}
+
+/* Smooth hand-over when the theme changes (not on first paint). */
+:root.sq-theme-anim,
+:root.sq-theme-anim * {
+	transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root.sq-theme-anim,
+	:root.sq-theme-anim * { transition: none !important; }
+}

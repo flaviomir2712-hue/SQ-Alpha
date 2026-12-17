@@ -63,10 +63,10 @@ const CSS = `
      "salte" cuando aparece/desaparece la barra de URL. */
   min-height: 100dvh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236, 72, 153, 0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   padding-top: 80px;
   /* Reservamos espacio abajo igual al alto de la pill flotante
      + el safe-area-inset-bottom (iPhones con home indicator) */
@@ -87,10 +87,10 @@ const CSS = `
   overflow-x: clip;
 }
 .event-card {
-  background: #161922;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  border: 1px solid var(--sq-line);
   border-radius: 14px;
-  color: #e9ecef;
+  color: var(--sq-text);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   cursor: pointer;
   overflow: hidden;
@@ -101,40 +101,40 @@ const CSS = `
   max-width: 100%;   /* nunca exceder el ancho de la Col */
 }
 .event-card:hover {
-  border-color: #3a3f55;
+  border-color: var(--sq-line-2);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   transform: translateY(-2px);
 }
 .event-card-img {
   width: 100%; height: 140px; object-fit: cover;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
 }
 .event-card-noimg {
   width: 100%; height: 140px;
-  background: #0b0d12;
+  background: var(--sq-bg);
   display: flex; align-items: center; justify-content: center;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
 }
 .event-card-noimg img { width: 72px; height: 72px; object-fit: contain; opacity: 0.55; }
 .events-list-page .form-control,
 .events-list-page .form-control:focus {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   box-shadow: none;
 }
-.events-list-page .nav-tabs { border-bottom: 1px solid #262a36; }
+.events-list-page .nav-tabs { border-bottom: 1px solid var(--sq-line); }
 .events-list-page .nav-tabs .nav-link {
-  color: #adb5bd; background: transparent; border: none;
+  color: var(--sq-text-2); background: transparent; border: none;
   border-bottom: 2px solid transparent;
 }
 .events-list-page .nav-tabs .nav-link.active {
-  color: #fff; background: transparent;
-  border-bottom: 2px solid #6366f1;
+  color: var(--sq-text-strong); background: transparent;
+  border-bottom: 2px solid var(--sq-indigo);
 }
 .event-meta {
   display: flex; align-items: center; gap: 0.35rem;
-  color: #adb5bd; font-size: 0.85rem;
+  color: var(--sq-text-2); font-size: 0.85rem;
 }
 
 /* ── RSVP bar ── */
@@ -143,7 +143,7 @@ const CSS = `
   gap: 4px;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #262a36;
+  border-top: 1px solid var(--sq-line);
 }
 .rsvp-btn {
   flex: 1;
@@ -153,19 +153,19 @@ const CSS = `
   gap: 4px;
   padding: 5px 2px;
   border-radius: 8px;
-  border: 1px solid #262a36;
-  background: #0f111a;
-  color: #6c757d;
+  border: 1px solid var(--sq-line);
+  background: var(--sq-bg-2);
+  color: var(--sq-muted);
   font-size: 0.72rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
 }
-.rsvp-btn:hover { background: #1e2230; color: #e9ecef; }
-.rsvp-btn.active-going     { background: rgba(34,211,238,0.15); border-color: #22d3ee; color: #22d3ee; }
-.rsvp-btn.active-maybe     { background: rgba(250,204,21,0.15);  border-color: #facc15; color: #facc15; }
-.rsvp-btn.active-not_going { background: rgba(244,63,94,0.15);   border-color: #f43f5e; color: #f43f5e; }
+.rsvp-btn:hover { background: var(--sq-surface-2); color: var(--sq-text); }
+.rsvp-btn.active-going     { background: rgba(var(--sq-info-rgb), 0.15); border-color: var(--sq-info); color: var(--sq-info); }
+.rsvp-btn.active-maybe     { background: rgba(var(--sq-gold-rgb), 0.15);  border-color: var(--sq-gold); color: var(--sq-gold); }
+.rsvp-btn.active-not_going { background: rgba(var(--sq-danger-rgb), 0.15);   border-color: var(--sq-danger); color: var(--sq-danger); }
 .rsvp-btn:disabled { opacity: 0.45; pointer-events: none; }
 
 /* Status pill in card top-right */
@@ -174,20 +174,20 @@ const CSS = `
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.status-pill.pending  { background: #facc15 !important; color: #0b0d12 !important; }
-.status-pill.accepted { background: #4f46e5 !important; }
-.status-pill.creator  { background: #22d3ee !important; color: #0b0d12 !important; }
+.status-pill.pending  { background: var(--sq-gold) !important; color: var(--sq-bg) !important; }
+.status-pill.accepted { background: var(--sq-indigo-strong) !important; }
+.status-pill.creator  { background: var(--sq-info) !important; color: var(--sq-bg) !important; }
 
 /* Visibility chip: private / friends / public */
 .vis-chip {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 0.68rem; font-weight: 600;
   padding: 2px 8px; border-radius: 999px;
-  border: 1px solid #262a36; background: #0f111a;
+  border: 1px solid var(--sq-line); background: var(--sq-bg-2);
 }
-.vis-chip.public  { color: #22d3ee; border-color: rgba(34,211,238,0.4); }
-.vis-chip.friends { color: #a5b4fc; border-color: rgba(99,102,241,0.4); }
-.vis-chip.private { color: #adb5bd; }
+.vis-chip.public  { color: var(--sq-info); border-color: rgba(var(--sq-info-rgb), 0.4); }
+.vis-chip.friends { color: var(--sq-indigo-soft); border-color: rgba(var(--sq-indigo-rgb), 0.4); }
+.vis-chip.private { color: var(--sq-text-2); }
 `;
 
 // =============================================================
@@ -468,7 +468,7 @@ export const EventsList = () => {
                       {e.price != null && (
                         <span
                           className="vis-chip"
-                          style={{ background: "#1c1708", borderColor: "#4a3a1f", color: "#f5d678" }}
+                          style={{ background: "var(--sq-gold-tint)", borderColor: "var(--sq-gold-tint)", color: "var(--sq-gold)" }}
                           title="Ticket price"
                         >
                           <FiTag size={12} /> € {Number(e.price).toFixed(2)}

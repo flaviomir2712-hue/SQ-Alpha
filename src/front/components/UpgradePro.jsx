@@ -144,21 +144,21 @@ export const UpgradePro = ({
       </Modal>
 
       <style>{`
-        .sq-modal .modal-content{background:#161922;color:#e9ecef;border:1px solid #262a36;border-radius:14px;}
-        .sq-modal .modal-header,.sq-modal .modal-footer{border-color:#262a36;}
-        .sq-modal .form-control,.sq-modal .form-select,.sq-modal .form-control:focus,.sq-modal .form-select:focus{background-color:#0f111a!important;color:#e9ecef!important;border-color:#2a2f42!important;box-shadow:none;}
-        .sq-modal .form-control::placeholder{color:#6c757d;}
-        .sq-modal .btn-close{filter:invert(1) grayscale(1) brightness(2);}
+        .sq-modal .modal-content{background:var(--sq-surface);color:var(--sq-text);border:1px solid var(--sq-line);border-radius:14px;}
+        .sq-modal .modal-header,.sq-modal .modal-footer{border-color:var(--sq-line);}
+        .sq-modal .form-control,.sq-modal .form-select,.sq-modal .form-control:focus,.sq-modal .form-select:focus{background-color:var(--sq-bg-2)!important;color:var(--sq-text)!important;border-color:var(--sq-line)!important;box-shadow:none;}
+        .sq-modal .form-control::placeholder{color:var(--sq-muted);}
+        .sq-modal .btn-close{filter:var(--sq-close-filter);}
         .sq-upgrade-btn {
-          background: linear-gradient(135deg, #f5b301, #ec4899);
-          border: none; color: #1a1320; font-weight: 700;
+          background: linear-gradient(135deg, var(--sq-gold), var(--sq-grad-a));
+          border: none; color: var(--sq-bg-2); font-weight: 700;
         }
         .sq-upgrade-btn:hover, .sq-upgrade-btn:focus,
-        .sq-upgrade-btn:active { filter: brightness(1.06); color: #1a1320; }
+        .sq-upgrade-btn:active { filter: brightness(1.06); color: var(--sq-bg-2); }
         .sq-upgrade-perks { list-style: none; padding: 0; margin: 0 0 0.75rem; }
         .sq-upgrade-perks li { padding: 0.2rem 0; }
-        .sq-upgrade-perks svg { color: #2ecc71; }
-        .sq-upgrade-note { border-top: 1px solid #2a2f42; padding-top: 0.5rem; }
+        .sq-upgrade-perks svg { color: var(--sq-success); }
+        .sq-upgrade-note { border-top: 1px solid var(--sq-line); padding-top: 0.5rem; }
       `}</style>
     </>
   );

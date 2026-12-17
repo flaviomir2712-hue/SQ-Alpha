@@ -40,71 +40,71 @@ const apiSaveTeamNote = async (eventId, teamNote) => {
 
 const CSS = `
 .company-event-card {
-  background: #161922;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  border: 1px solid var(--sq-line);
   border-radius: 14px;
-  color: #e9ecef;
+  color: var(--sq-text);
   overflow: hidden;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   cursor: pointer;
   max-width: 100%;
 }
 .company-event-card:hover {
-  border-color: #3a3f55;
+  border-color: var(--sq-line-2);
   box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   transform: translateY(-2px);
 }
 .company-event-card-img {
   width: 100%; height: 150px; object-fit: cover;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
 }
 .company-event-card-noimg {
   width: 100%; height: 150px;
-  background: #0b0d12;
+  background: var(--sq-bg);
   display: flex; align-items: center; justify-content: center;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
 }
 .company-event-card-noimg img { width: 64px; height: 64px; object-fit: contain; opacity: 0.5; }
 .cec-meta {
   display: flex; align-items: center; gap: 0.35rem;
-  color: #adb5bd; font-size: 0.85rem;
+  color: var(--sq-text-2); font-size: 0.85rem;
 }
 .cec-chip {
   display: inline-flex; align-items: center; gap: 4px;
   font-size: 0.7rem; font-weight: 600;
   padding: 3px 9px; border-radius: 999px;
-  border: 1px solid #262a36; background: #0f111a; color: #adb5bd;
+  border: 1px solid var(--sq-line); background: var(--sq-bg-2); color: var(--sq-text-2);
 }
-.cec-chip.price   { color: #34d399; border-color: rgba(52,211,153,0.4); }
-.cec-chip.place   { color: #22d3ee; border-color: rgba(34,211,238,0.4); }
-.cec-chip.reviews { color: #facc15; border-color: rgba(250,204,21,0.4); }
+.cec-chip.price   { color: var(--sq-success); border-color: rgba(var(--sq-success-rgb), 0.4); }
+.cec-chip.place   { color: var(--sq-info); border-color: rgba(var(--sq-info-rgb), 0.4); }
+.cec-chip.reviews { color: var(--sq-gold); border-color: rgba(var(--sq-gold-rgb), 0.4); }
 .cec-team {
   margin-top: 0.75rem; padding-top: 0.65rem;
-  border-top: 1px dashed #2a2f42;
+  border-top: 1px dashed var(--sq-line);
 }
 .cec-team-label {
   display: flex; align-items: center; justify-content: space-between;
-  color: #8a93a5; font-size: 0.7rem; text-transform: uppercase;
+  color: var(--sq-text-2); font-size: 0.7rem; text-transform: uppercase;
   letter-spacing: 0.04em; margin-bottom: 0.35rem;
 }
 .cec-team-note {
-  color: #c9b88a; font-size: 0.85rem; white-space: pre-wrap;
+  color: var(--sq-gold); font-size: 0.85rem; white-space: pre-wrap;
   word-break: break-word;
 }
-.cec-team-empty { color: #5c6470; font-size: 0.82rem; font-style: italic; }
+.cec-team-empty { color: var(--sq-muted); font-size: 0.82rem; font-style: italic; }
 .company-event-card .form-control,
 .company-event-card .form-control:focus {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   box-shadow: none;
   font-size: 0.85rem;
 }
 .cec-icon-btn {
   background: transparent !important; border: none !important;
-  color: #8a93a5 !important; padding: 0 0.2rem !important;
+  color: var(--sq-text-2) !important; padding: 0 0.2rem !important;
 }
-.cec-icon-btn:hover { color: #fff !important; }
+.cec-icon-btn:hover { color: var(--sq-text-strong) !important; }
 `;
 
 export const CompanyEventCard = ({ event, onOpen, onChanged, canEditTeamNote = true }) => {

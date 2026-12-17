@@ -20,31 +20,31 @@ const CSS = `
 .inf-page {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236,72,153,0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef; padding-top: 80px; padding-bottom: 110px;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text); padding-top: 80px; padding-bottom: 110px;
 }
-.inf-card { background: #161922; border: 1px solid #262a36; border-radius: 14px; color: #e9ecef; }
-.inf-avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid #6366f1; background: #0f111a; }
+.inf-card { background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 14px; color: var(--sq-text); }
+.inf-avatar { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--sq-indigo); background: var(--sq-bg-2); }
 .inf-avatar-fallback {
   width: 120px; height: 120px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; font-size: 2.2rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a)); color: var(--sq-on-accent); font-size: 2.2rem; font-weight: 700;
 }
-.inf-section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8a90a2; font-weight: 600; margin-bottom: 0.75rem; }
-.inf-event-card { background: #0f111a; border: 1px solid #262a36; border-radius: 12px; overflow: hidden; height: 100%; display: flex; flex-direction: column; }
-.inf-event-img { width: 100%; height: 120px; object-fit: cover; border-bottom: 1px solid #262a36; }
-.inf-event-noimg { width: 100%; height: 120px; display: flex; align-items: center; justify-content: center; color: #2a2f42; background: linear-gradient(135deg,#1e2230,#0f111a); }
-.inf-opinion-box { background: #14171f; border: 1px solid #262a36; border-radius: 10px; padding: 0.6rem 0.7rem; margin-top: 0.5rem; }
-.inf-stars svg { color: #f5b301; }
+.inf-section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--sq-text-2); font-weight: 600; margin-bottom: 0.75rem; }
+.inf-event-card { background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 12px; overflow: hidden; height: 100%; display: flex; flex-direction: column; }
+.inf-event-img { width: 100%; height: 120px; object-fit: cover; border-bottom: 1px solid var(--sq-line); }
+.inf-event-noimg { width: 100%; height: 120px; display: flex; align-items: center; justify-content: center; color: var(--sq-line); background: linear-gradient(135deg,var(--sq-surface-2),var(--sq-bg-2)); }
+.inf-opinion-box { background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 10px; padding: 0.6rem 0.7rem; margin-top: 0.5rem; }
+.inf-stars svg { color: var(--sq-gold); }
 .inf-page .form-control, .inf-page .form-control:focus {
-  background-color: #0f111a !important; color: #e9ecef !important; border-color: #2a2f42 !important; box-shadow: none;
+  background-color: var(--sq-bg-2) !important; color: var(--sq-text) !important; border-color: var(--sq-line) !important; box-shadow: none;
 }
-.sq-grad-btn { background: linear-gradient(135deg,#6366f1,#4f46e5); border: none; font-weight: 600; }
-.sq-grad-btn:hover, .sq-grad-btn:focus { background: linear-gradient(135deg,#4f46e5,#4338ca); }
-.inf-opinion-btn { color: #6366f1 !important; border-color: #3a3f7a !important; }
-.inf-opinion-btn:hover { background: rgba(99,102,241,0.12) !important; color: #a5b4fc !important; }
+.sq-grad-btn { background: linear-gradient(135deg,var(--sq-grad-b),var(--sq-indigo-strong)); border: none; font-weight: 600; }
+.sq-grad-btn:hover, .sq-grad-btn:focus { background: linear-gradient(135deg,var(--sq-indigo-strong),var(--sq-indigo-strong)); }
+.inf-opinion-btn { color: var(--sq-indigo) !important; border-color: var(--sq-indigo-tint) !important; }
+.inf-opinion-btn:hover { background: rgba(var(--sq-indigo-rgb), 0.12) !important; color: var(--sq-indigo-soft) !important; }
 `;
 
 const initials = (u) => {
@@ -58,7 +58,7 @@ const Stars = ({ value = 0, size = 14 }) => (
   <span className="inf-stars d-inline-flex align-items-center gap-1">
     {[1, 2, 3, 4, 5].map((n) => (
       <FiStar key={n} size={size}
-        style={{ fill: n <= Math.round(value) ? "currentColor" : "none", color: n <= Math.round(value) ? undefined : "#3a3f55" }} />
+        style={{ fill: n <= Math.round(value) ? "currentColor" : "none", color: n <= Math.round(value) ? undefined : "var(--sq-line-2)" }} />
     ))}
   </span>
 );
@@ -224,7 +224,7 @@ export const InfluencerProfile = () => {
                   <div className="mb-2">
                     <span style={{
                       display: "inline-flex", alignItems: "center", gap: 6,
-                      background: "linear-gradient(135deg,#6366f1,#ec4899)", color: "#fff",
+                      background: "linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a))", color: "var(--sq-on-accent)",
                       borderRadius: 999, padding: "3px 12px", fontSize: "0.8rem", fontWeight: 700,
                     }}>
                       <FiZap size={13} /> {data.exp_with_you} EXP with you
@@ -340,8 +340,8 @@ export const InfluencerProfile = () => {
                                     <div className="mb-2">
                                       {[1, 2, 3, 4, 5].map((n) => (
                                         <FiStar key={n} size={20} style={{ cursor: "pointer", marginRight: 3,
-                                          color: n <= draftRating ? "#f5b301" : "#3a3f55",
-                                          fill: n <= draftRating ? "#f5b301" : "none" }}
+                                          color: n <= draftRating ? "var(--sq-gold)" : "var(--sq-line-2)",
+                                          fill: n <= draftRating ? "var(--sq-gold)" : "none" }}
                                           onClick={() => setDraftRating(n)} />
                                       ))}
                                     </div>

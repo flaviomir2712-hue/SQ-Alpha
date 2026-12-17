@@ -26,11 +26,13 @@ import {
 import { EventModal } from "./EventModal";
 import {
   ProfileStyles, ExpRing, ActivityChip, InlineStats, AttendanceClaims, LastEventCard,
+  AppearanceSwitch,
 } from "./ProfileParts";
 import useGlobalReducer from "../hooks/useGlobalReducer";
 // Tanda 7D — señal de sesión basada en el user persistido (el JWT vive
 // en una cookie httpOnly).
 import { isLoggedIn } from "../services/auth";
+import { adoptAccountTheme } from "../services/theme";
 // Tanda 7F2 — aviso local "los eventos cambiaron" para que Mapview
 // refetchee al crear desde el "+" del pill.
 import { announceEventsChanged } from "../services/socket";
@@ -102,11 +104,11 @@ const PROFILE_CSS = `
   gap: 0.25rem;
   padding: 0.45rem 0.55rem;
 
-  background: rgba(15, 17, 26, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--sq-bg-rgb), 0.72);
+  border: 1px solid rgba(var(--sq-ink-rgb), 0.08);
   border-radius: 999px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55),
-              inset 0 1px 0 rgba(255, 255, 255, 0.04);
+              inset 0 1px 0 rgba(var(--sq-ink-rgb), 0.04);
 
   -webkit-backdrop-filter: blur(20px) saturate(180%);
           backdrop-filter: blur(20px) saturate(180%);
@@ -120,31 +122,31 @@ const PROFILE_CSS = `
   width: 58px;
   height: 44px;
   border-radius: 999px;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(var(--sq-ink-rgb), 0.62);
   text-decoration: none;
   background: transparent;
   border: none;
   cursor: pointer;
   transition: color 0.18s ease, background 0.18s ease, transform 0.15s ease;
 }
-.sq-bottom-nav-item:hover { color: rgba(255, 255, 255, 0.95); }
+.sq-bottom-nav-item:hover { color: rgba(var(--sq-ink-rgb), 0.95); }
 .sq-bottom-nav-item:active { transform: scale(0.93); }
 .sq-bottom-nav-item.active {
-  background: rgba(255, 255, 255, 0.10);
-  color: #fff;
+  background: rgba(var(--sq-ink-rgb), 0.10);
+  color: var(--sq-text-strong);
 }
 
 /* Centre CTA: "+ Quest" with gradient */
 .sq-bottom-nav-create {
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-  color: #fff;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a));
+  color: var(--sq-on-accent);
   width: 50px;
   height: 50px;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 6px 18px rgba(var(--sq-indigo-rgb), 0.45);
 }
 .sq-bottom-nav-create:hover {
-  background: linear-gradient(135deg, #4f46e5, #db2777);
-  color: #fff;
+  background: linear-gradient(135deg, var(--sq-indigo-strong), var(--sq-pink-strong));
+  color: var(--sq-on-accent);
 }
 
 /* Red counter badge for unread chat messages on the Chatroom pill —
@@ -158,13 +160,13 @@ const PROFILE_CSS = `
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #ef4444;
-  color: #fff;
+  background: var(--sq-danger-strong);
+  color: var(--sq-on-accent);
   font-size: 0.62rem;
   font-weight: 700;
   line-height: 14px;
   text-align: center;
-  border: 2px solid #0f111a;
+  border: 2px solid var(--sq-bg-2);
 }
 
 /* Hide when any Bootstrap modal is open */
@@ -193,7 +195,7 @@ body.modal-open .sq-bottom-nav { display: none; }
   .sq-bottom-nav-create {
     width: 44px;
     height: 44px;
-    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.45);
+    box-shadow: 0 4px 12px rgba(var(--sq-indigo-rgb), 0.45);
   }
   .sq-bottom-nav-item svg {
     width: 20px;
@@ -210,25 +212,25 @@ body.modal-open .sq-bottom-nav { display: none; }
    Profile modal
    ───────────────────────────────────────────────────── */
 .profile-modal .modal-content {
-  background: #161922;
-  color: #e9ecef;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  color: var(--sq-text);
+  border: 1px solid var(--sq-line);
   border-radius: 14px;
 }
 .profile-modal .modal-header,
 .profile-modal .modal-footer {
-  border-color: #262a36;
+  border-color: var(--sq-line);
 }
 .profile-modal .form-control,
 .profile-modal .form-control:focus {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   box-shadow: none;
 }
-.profile-modal .form-control::placeholder { color: #6c757d; }
+.profile-modal .form-control::placeholder { color: var(--sq-muted); }
 .profile-modal .form-label {
-  color: #adb5bd;
+  color: var(--sq-text-2);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -237,9 +239,9 @@ body.modal-open .sq-bottom-nav { display: none; }
   width: 110px;
   height: 110px;
   border-radius: 50%;
-  border: 3px solid #6366f1;
+  border: 3px solid var(--sq-indigo);
   object-fit: cover;
-  background: #0f111a;
+  background: var(--sq-bg-2);
   display: block;
   margin: 0 auto;
 }
@@ -254,10 +256,10 @@ body.modal-open .sq-bottom-nav { display: none; }
 .profile-photo-empty {
   width: 110px; height: 110px;
   border-radius: 50%;
-  border: 3px dashed #2a2f42;
+  border: 3px dashed var(--sq-line);
   display: flex; align-items: center; justify-content: center;
-  color: #6c757d;
-  background: #0f111a;
+  color: var(--sq-muted);
+  background: var(--sq-bg-2);
 }
 `;
 
@@ -370,6 +372,8 @@ export const BottomNavbar = () => {
       try {
         const data = await apiGetMyProfile();
         setProfile(data);
+        // Appearance chosen on another device → show it here too.
+        adoptAccountTheme(data);
       } catch (e) {
         setProfileError(e.message);
       } finally {
@@ -660,6 +664,8 @@ export const BottomNavbar = () => {
                   <FiEdit2 className="me-2" />
                   {editingProfile ? "Hide editing" : "Edit profile"}
                 </Button>
+
+                <AppearanceSwitch />
               </div>
 
               {/* EDITABLE FIELDS — behind "Edit profile" */}

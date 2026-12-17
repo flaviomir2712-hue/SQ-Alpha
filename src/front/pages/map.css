@@ -1,7 +1,7 @@
 .map-page {
   min-height: 100vh;
-  background: #0b0d12;
-  color: #e9ecef;
+  background: var(--sq-bg);
+  color: var(--sq-text);
   padding: 0;
 }
 
@@ -12,7 +12,7 @@
 
 /* El contenedor Leaflet necesita altura explicita — si no, los clicks se rompen */
 .leaflet-container {
-  background: #0b0d12;
+  background: var(--sq-bg);
   cursor: crosshair;
 }
 
@@ -31,7 +31,7 @@
   overflow: visible; /* allow pill + tooltip to escape the circle */
   cursor: pointer;
   /* dark background so the logo reads on any tile colour */
-  background: #0b0d12;
+  background: var(--sq-bg);
 }
 
 .avatar-marker > img {
@@ -49,7 +49,7 @@
 .avatar-marker.has-logo > img {
   object-fit: contain;
   padding: 6px;
-  background: #0b0d12;
+  background: var(--sq-bg);
   border-color: #ffffff55;
 }
 
@@ -59,15 +59,15 @@
   bottom: -12px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(135deg, #22d3ee, #4f46e5);
-  color: #fff;
+  background: linear-gradient(135deg, var(--sq-info), var(--sq-indigo-strong));
+  color: var(--sq-on-accent);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
-  border: 2px solid #0b0d12;
+  border: 2px solid var(--sq-bg);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   line-height: 1.2;
@@ -80,9 +80,9 @@
   bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
-  background: #161922;
-  color: #e9ecef;
-  border: 1px solid #262a36;
+  background: var(--sq-surface);
+  color: var(--sq-text);
+  border: 1px solid var(--sq-line);
   border-radius: 8px;
   padding: 5px 10px;
   font-size: 0.82rem;
@@ -103,7 +103,7 @@
   left: 50%;
   transform: translateX(-50%);
   border: 6px solid transparent;
-  border-top-color: #262a36;
+  border-top-color: var(--sq-line);
 }
 .avatar-marker-tip::before {
   content: "";
@@ -112,7 +112,7 @@
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: #161922;
+  border-top-color: var(--sq-surface);
   z-index: 1;
   margin-top: -1px;
 }
@@ -149,7 +149,7 @@
 
 /* ── Initial-letter marker fallback (no image, no creator photo) ── */
 .avatar-marker.has-letter {
-  background: linear-gradient(135deg, #6366f1, #ec4899);
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a));
 }
 .avatar-marker.has-letter > .avatar-marker-letter {
   width: 100%;
@@ -157,7 +157,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--sq-text-strong);
   font-weight: 700;
   font-size: 1.4rem;
   border-radius: 50%;

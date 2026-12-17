@@ -23,9 +23,9 @@ import { Link, useLocation } from "react-router-dom";
 
 const FOOTER_CSS = `
 .sq-site-footer {
-  background: #0f111a;
-  border-top: 1px solid #262a36;
-  color: #adb5bd;
+  background: var(--sq-bg-2);
+  border-top: 1px solid var(--sq-line);
+  color: var(--sq-text-2);
   padding: 1.25rem 1rem;
   /* Margen inferior para que la pill bottom-nav flotante (con
      bottom: 1rem + safe-area) no tape el copyright. */
@@ -51,21 +51,21 @@ const FOOTER_CSS = `
   padding: 0;
 }
 .sq-site-footer-links a {
-  color: #adb5bd;
+  color: var(--sq-text-2);
   text-decoration: none;
   transition: color 0.15s;
 }
 .sq-site-footer-links a:hover,
 .sq-site-footer-links a:focus {
-  color: #fff;
+  color: var(--sq-text-strong);
   text-decoration: underline;
 }
 .sq-site-footer-sep {
-  color: #3a3f55;
+  color: var(--sq-line-2);
   user-select: none;
 }
 .sq-site-footer-brand {
-  color: #6c757d;
+  color: var(--sq-muted);
   font-size: 0.78rem;
 }
 

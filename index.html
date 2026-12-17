@@ -47,8 +47,28 @@
     <meta name="googlebot" content="index,follow" />
 
     <!-- ── Color del chrome del navegador en móvil ── -->
-    <meta name="theme-color" content="#0b0d12" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0c15" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- ── Tema claro / oscuro ANTES del primer pintado ──
+         Lee la preferencia guardada (System / Light / Dark) y la del
+         móvil, y marca <html data-theme> para que no haya un destello
+         del tema equivocado. La lógica completa vive en
+         src/front/services/theme.js. -->
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem("sq-theme");
+          if (p !== "light" && p !== "dark") {
+            p = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          var r = document.documentElement;
+          r.setAttribute("data-theme", p);
+          r.setAttribute("data-bs-theme", p);
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", p === "dark" ? "#0d0c15" : "#f7f6fc");
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- ── PWA / Apple iOS ── -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -170,8 +190,8 @@
          este contenido en vez de una página vacía. Mejora SEO en
          indexación inicial y accesibilidad. -->
     <noscript>
-      <div style="padding:2rem; max-width:640px; margin:0 auto; color:#e9ecef; font-family:-apple-system,sans-serif;">
-        <h1 style="color:#fff;">SideQuest</h1>
+      <div style="padding:2rem; max-width:640px; margin:0 auto; color:var(--sq-text, #17162a); font-family:-apple-system,sans-serif;">
+        <h1 style="color:var(--sq-text-strong, #17162a);">SideQuest</h1>
         <p>A social network for the real world. Find or create events, meetups and plans around you. Connect with friends, organize, and move from screens to streets.</p>
         <p>SideQuest es la red social para la vida real. Encuentra o crea eventos, encuentros y planes cerca de ti.</p>
         <p>This app requires JavaScript to run. Please enable it in your browser.</p>

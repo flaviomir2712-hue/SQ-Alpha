@@ -18,13 +18,13 @@ const AUTH_CSS = `
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: radial-gradient(circle at top, #1a1d29 0%, #0b0d13 70%);
+	background: radial-gradient(circle at top, var(--sq-surface) 0%, var(--sq-bg) 70%);
 	padding: 2rem 1rem;
 }
 .sq-auth-card {
-	background: #161922;
-	color: #e9ecef;
-	border: 1px solid #262a36;
+	background: var(--sq-surface);
+	color: var(--sq-text);
+	border: 1px solid var(--sq-line);
 	border-radius: 14px;
 	max-width: 420px;
 	width: 100%;
@@ -32,14 +32,14 @@ const AUTH_CSS = `
 }
 .sq-auth-card .form-control,
 .sq-auth-card .form-control:focus {
-	background-color: #0f111a !important;
-	color: #e9ecef !important;
-	border-color: #2a2f42 !important;
+	background-color: var(--sq-bg-2) !important;
+	color: var(--sq-text) !important;
+	border-color: var(--sq-line) !important;
 	box-shadow: none;
 }
-.sq-auth-card .form-control::placeholder { color: #6c757d; }
+.sq-auth-card .form-control::placeholder { color: var(--sq-muted); }
 .sq-auth-card .form-label {
-	color: #adb5bd;
+	color: var(--sq-text-2);
 	font-size: 0.78rem;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
@@ -47,41 +47,41 @@ const AUTH_CSS = `
 }
 .sq-auth-title {
 	font-weight: 700;
-	background: linear-gradient(135deg, #6366f1, #ec4899);
+	background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a));
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
 }
 .sq-auth-submit {
-	background: linear-gradient(135deg, #6366f1, #4f46e5);
+	background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong));
 	border: none;
 	font-weight: 600;
 }
 .sq-auth-submit:hover,
 .sq-auth-submit:focus {
-	background: linear-gradient(135deg, #4f46e5, #4338ca);
+	background: linear-gradient(135deg, var(--sq-indigo-strong), var(--sq-indigo-strong));
 }
 .sq-auth-link {
-	color: #6366f1;
+	color: var(--sq-indigo);
 	text-decoration: none;
 	font-weight: 600;
 }
-.sq-auth-link:hover { color: #ec4899; }
+.sq-auth-link:hover { color: var(--sq-pink); }
 
 .sq-auth-card .form-check-input {
-	background-color: #0f111a;
-	border: 1px solid #2a2f42;
+	background-color: var(--sq-bg-2);
+	border: 1px solid var(--sq-line);
 	width: 1.1rem;
 	height: 1.1rem;
 	margin-top: 0.2rem;
 }
 .sq-auth-card .form-check-input:checked {
-	background-color: #6366f1;
-	border-color: #6366f1;
+	background-color: var(--sq-indigo-strong);
+	border-color: var(--sq-indigo);
 }
 .sq-auth-card .form-check-input:focus {
-	border-color: #6366f1;
-	box-shadow: 0 0 0 0.15rem rgba(99,102,241,0.25);
+	border-color: var(--sq-indigo);
+	box-shadow: 0 0 0 0.15rem rgba(var(--sq-indigo-rgb), 0.25);
 }
 .sq-auth-card .form-check-label {
 	cursor: pointer;
@@ -89,7 +89,7 @@ const AUTH_CSS = `
 	line-height: 1.4;
 }
 .sq-auth-hint {
-	color: #6c757d;
+	color: var(--sq-muted);
 	font-size: 0.72rem;
 	margin-top: 0.25rem;
 }
@@ -100,19 +100,19 @@ const AUTH_CSS = `
 	position: relative;
 	flex: 1;
 	display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
-	background: #0f111a; border: 1px solid #2a2f42; border-radius: 12px;
-	color: #adb5bd; padding: 0.7rem 0.4rem 0.55rem;
+	background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 12px;
+	color: var(--sq-text-2); padding: 0.7rem 0.4rem 0.55rem;
 	font-size: 0.78rem; font-weight: 600;
 	transition: border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 .sq-acct-opt svg { font-size: 1.05rem; }
-.sq-acct-opt:hover { border-color: #6366f1; color: #e9ecef; }
-.sq-acct-opt.active { border-color: #6366f1; color: #fff; background: #161a2b; }
-.sq-acct-opt.sq-acct-pro.active { border-color: #f5b301; }
+.sq-acct-opt:hover { border-color: var(--sq-indigo); color: var(--sq-text); }
+.sq-acct-opt.active { border-color: var(--sq-indigo); color: var(--sq-text-strong); background: var(--sq-surface); }
+.sq-acct-opt.sq-acct-pro.active { border-color: var(--sq-gold); }
 .sq-pro-tag {
 	position: absolute; top: -8px; right: -6px;
 	display: inline-flex; align-items: center; gap: 2px;
-	background: linear-gradient(135deg, #f5b301, #ec4899); color: #1a1320;
+	background: linear-gradient(135deg, var(--sq-gold), var(--sq-grad-a)); color: var(--sq-bg-2);
 	font-size: 0.6rem; font-weight: 800; letter-spacing: 0.02em;
 	padding: 0.05rem 0.35rem; border-radius: 999px;
 }
@@ -243,14 +243,14 @@ export const Register = () => {
 							<img
 								src={logoSideQuest}
 								alt="SideQuest"
-								style={{ filter: "brightness(0) invert(1)", height: "60px", width: "auto" }}
+								style={{ filter: "var(--sq-logo-filter)", height: "60px", width: "auto" }}
 							/>
 						</h2>
 						<p className="text-center text-secondary mb-4">Your SideQuest waits for you!</p>
 
 						{registered ? (
 							<div className="text-center py-3">
-								<FiCheckCircle size={44} color="#22c55e" className="mb-3" />
+								<FiCheckCircle size={44} color="var(--sq-success)" className="mb-3" />
 								<h5 className="mb-2">Account created!</h5>
 								{emailSent ? (
 									<p className="text-secondary mb-3">

@@ -91,6 +91,11 @@ export const useNotifications = ({ poll = false } = {}) => {
         if (res?.ok) dispatch({ type: "remove_notification", payload: id });
     };
 
+    // Local-only removal, for rows the backend already deleted on its own
+    // (e.g. an event invite once you answer it). No extra request.
+    const dropNotification = (id) =>
+        dispatch({ type: "remove_notification", payload: id });
+
     // Optional polling — opt-in via { poll: true }. Used by NotificationBell so
     // a single mounted bell keeps the global count fresh; other consumers can
     // omit it and just call fetchNotifications() on demand.
@@ -128,6 +133,7 @@ export const useNotifications = ({ poll = false } = {}) => {
         markAsRead,
         markAllRead,
         deleteNotification,
+        dropNotification,
     };
 };
 

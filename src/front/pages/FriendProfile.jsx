@@ -64,17 +64,17 @@ const PROFILE_CSS = `
 .friend-profile-page {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99, 102, 241, 0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236, 72, 153, 0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text);
   padding-top: 80px;
 }
-.fp-dots { color: #adb5bd !important; padding: 2px 6px !important; text-decoration: none; }
+.fp-dots { color: var(--sq-text-2) !important; padding: 2px 6px !important; text-decoration: none; }
 .fp-dots::after { display: none; }
 .fp-together { font-size: 0.92rem; margin-top: 8px; }
-.fp-together b { font-size: 1.15rem; color: #fff; }
-.fp-together span { color: #9aa0b4; }
+.fp-together b { font-size: 1.15rem; color: var(--sq-text-strong); }
+.fp-together span { color: var(--sq-text-2); }
 `;
 
 // =============================================================

@@ -185,14 +185,14 @@ const BELL_CSS = `
 .sq-bell-toggle.dropdown-toggle::after { display: none; }
 .sq-bell-toggle {
   background: transparent !important; border: none !important;
-  color: #fff !important; padding: 0.25rem 0.5rem;
+  color: var(--sq-text-strong) !important; padding: 0.25rem 0.5rem;
   position: relative;
 }
 .sq-bell-toggle:focus { box-shadow: none !important; }
 
 .sq-bell-menu {
-  background: #161922; border: 1px solid #262a36;
-  color: #e9ecef;
+  background: var(--sq-surface); border: 1px solid var(--sq-line);
+  color: var(--sq-text);
   width: 360px; max-height: 480px;
   overflow-y: auto;
   padding: 0;
@@ -226,50 +226,50 @@ const BELL_CSS = `
 .sq-bell-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0.7rem 0.9rem;
-  border-bottom: 1px solid #262a36;
-  position: sticky; top: 0; background: #161922; z-index: 2;
+  border-bottom: 1px solid var(--sq-line);
+  position: sticky; top: 0; background: var(--sq-surface); z-index: 2;
 }
-.sq-bell-title { font-weight: 700; color: #fff; font-size: 0.95rem; }
+.sq-bell-title { font-weight: 700; color: var(--sq-text-strong); font-size: 0.95rem; }
 .sq-bell-mark-all {
-  background: transparent !important; border: 1px solid #262a36 !important;
-  color: #adb5bd !important; font-size: 0.7rem !important;
+  background: transparent !important; border: 1px solid var(--sq-line) !important;
+  color: var(--sq-text-2) !important; font-size: 0.7rem !important;
   padding: 0.2rem 0.55rem !important;
 }
-.sq-bell-mark-all:hover { color: #fff !important; border-color: #6366f1 !important; }
+.sq-bell-mark-all:hover { color: var(--sq-text-strong) !important; border-color: var(--sq-indigo) !important; }
 
 .sq-bell-empty {
-  color: #6c757d; font-style: italic; font-size: 0.9rem;
+  color: var(--sq-muted); font-style: italic; font-size: 0.9rem;
   text-align: center; padding: 2rem 1rem;
 }
 
 .sq-bell-item {
   display: flex; gap: 0.6rem;
   padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
   cursor: pointer;
   transition: background 0.12s ease;
   position: relative;
 }
-.sq-bell-item:hover { background: #1e2230; }
-.sq-bell-item.unread { background: rgba(99,102,241,0.06); }
+.sq-bell-item:hover { background: var(--sq-surface-2); }
+.sq-bell-item.unread { background: rgba(var(--sq-indigo-rgb), 0.06); }
 .sq-bell-item.unread::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0;
-  width: 3px; background: #6366f1;
+  width: 3px; background: var(--sq-indigo-strong);
 }
 
 .sq-bell-avatar {
   width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  border: 1px solid #262a36;
+  border: 1px solid var(--sq-line);
 }
-.sq-bell-avatar.friend       { background: linear-gradient(135deg, #ec4899, #f97316); color: #fff; }
-.sq-bell-avatar.event        { background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; }
-.sq-bell-avatar.event-warn   { background: linear-gradient(135deg, #facc15, #f97316); color: #161922; }
-.sq-bell-avatar.event-danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
-.sq-bell-avatar.suggestion   { background: linear-gradient(135deg, #facc15, #f97316); color: #fff; }
-.sq-bell-avatar.rsvp         { background: linear-gradient(135deg, #22d3ee, #4f46e5); color: #fff; }
-.sq-bell-avatar.reminder     { background: linear-gradient(135deg, #6366f1, #22d3ee); color: #fff; }
-.sq-bell-avatar.confirm      { background: linear-gradient(135deg, #22c55e, #6366f1); color: #fff; }
+.sq-bell-avatar.friend       { background: linear-gradient(135deg, var(--sq-grad-a), var(--sq-warn)); color: var(--sq-on-accent); }
+.sq-bell-avatar.event        { background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a)); color: var(--sq-on-accent); }
+.sq-bell-avatar.event-warn   { background: linear-gradient(135deg, var(--sq-gold), var(--sq-warn)); color: var(--sq-surface); }
+.sq-bell-avatar.event-danger { background: linear-gradient(135deg, var(--sq-danger-strong), var(--sq-danger-strong)); color: var(--sq-on-accent); }
+.sq-bell-avatar.suggestion   { background: linear-gradient(135deg, var(--sq-gold), var(--sq-warn)); color: var(--sq-on-accent); }
+.sq-bell-avatar.rsvp         { background: linear-gradient(135deg, var(--sq-info), var(--sq-indigo-strong)); color: var(--sq-on-accent); }
+.sq-bell-avatar.reminder     { background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-info)); color: var(--sq-on-accent); }
+.sq-bell-avatar.confirm      { background: linear-gradient(135deg, var(--sq-success), var(--sq-grad-b)); color: var(--sq-on-accent); }
 
 .sq-bell-body { flex: 1; min-width: 0; }
 .sq-bell-row1 {
@@ -277,40 +277,40 @@ const BELL_CSS = `
   gap: 0.5rem;
 }
 .sq-bell-msg {
-  font-size: 0.86rem; color: #e9ecef; line-height: 1.3;
+  font-size: 0.86rem; color: var(--sq-text); line-height: 1.3;
   white-space: normal; word-break: break-word;
 }
-.sq-bell-msg strong { color: #fff; }
+.sq-bell-msg strong { color: var(--sq-text-strong); }
 .sq-bell-time {
-  font-size: 0.68rem; color: #6c757d; flex-shrink: 0;
+  font-size: 0.68rem; color: var(--sq-muted); flex-shrink: 0;
 }
 .sq-bell-actions {
   display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem;
 }
 .sq-bell-btn {
-  background: #1e2230 !important; color: #adb5bd !important;
-  border: 1px solid #262a36 !important;
+  background: var(--sq-surface-2) !important; color: var(--sq-text-2) !important;
+  border: 1px solid var(--sq-line) !important;
   font-size: 0.72rem !important;
   padding: 0.18rem 0.55rem !important;
   display: inline-flex !important; align-items: center; gap: 0.25rem;
 }
-.sq-bell-btn.going  { color: #22d3ee !important; }
-.sq-bell-btn.going:hover  { background: rgba(34,211,238,0.15) !important; color: #fff !important; border-color: #22d3ee !important; }
-.sq-bell-btn.maybe  { color: #facc15 !important; }
-.sq-bell-btn.maybe:hover  { background: rgba(250,204,21,0.15) !important; color: #fff !important; border-color: #facc15 !important; }
-.sq-bell-btn.refuse { color: #ff8a8a !important; }
-.sq-bell-btn.refuse:hover { background: #7f1d1d !important; color: #fff !important; border-color: #ef4444 !important; }
-.sq-bell-btn.accept { color: #4ade80 !important; }
-.sq-bell-btn.accept:hover { background: #14532d !important; color: #fff !important; border-color: #22c55e !important; }
-.sq-bell-btn.plain:hover  { background: #262a36 !important; color: #fff !important; }
+.sq-bell-btn.going  { color: var(--sq-info) !important; }
+.sq-bell-btn.going:hover  { background: rgba(var(--sq-info-rgb), 0.15) !important; color: var(--sq-text-strong) !important; border-color: var(--sq-info) !important; }
+.sq-bell-btn.maybe  { color: var(--sq-gold) !important; }
+.sq-bell-btn.maybe:hover  { background: rgba(var(--sq-gold-rgb), 0.15) !important; color: var(--sq-text-strong) !important; border-color: var(--sq-gold) !important; }
+.sq-bell-btn.refuse { color: var(--sq-danger) !important; }
+.sq-bell-btn.refuse:hover { background: var(--sq-danger-tint) !important; color: var(--sq-text-strong) !important; border-color: var(--sq-danger) !important; }
+.sq-bell-btn.accept { color: var(--sq-success) !important; }
+.sq-bell-btn.accept:hover { background: var(--sq-success-tint) !important; color: var(--sq-text-strong) !important; border-color: var(--sq-success) !important; }
+.sq-bell-btn.plain:hover  { background: var(--sq-surface-2) !important; color: var(--sq-text-strong) !important; }
 
 .sq-bell-close {
   background: transparent !important; border: none !important;
-  color: #6c757d !important; padding: 0.1rem 0.3rem !important;
+  color: var(--sq-muted) !important; padding: 0.1rem 0.3rem !important;
   font-size: 0.85rem;
   margin-left: auto;
 }
-.sq-bell-close:hover { color: #ff8a8a !important; }
+.sq-bell-close:hover { color: var(--sq-danger) !important; }
 
 /* Footer at the bottom of the dropdown — toggles between showing the
    first DEFAULT_VISIBLE notifications and the full list. Sticky so it
@@ -319,8 +319,8 @@ const BELL_CSS = `
 .sq-bell-footer {
   position: sticky;
   bottom: 0;
-  background: #161922;
-  border-top: 1px solid #262a36;
+  background: var(--sq-surface);
+  border-top: 1px solid var(--sq-line);
   padding: 0.5rem 0.6rem;
   display: flex;
   justify-content: center;
@@ -328,8 +328,8 @@ const BELL_CSS = `
 }
 .sq-bell-footer-btn {
   background: transparent !important;
-  border: 1px solid #262a36 !important;
-  color: #adb5bd !important;
+  border: 1px solid var(--sq-line) !important;
+  color: var(--sq-text-2) !important;
   font-size: 0.78rem !important;
   font-weight: 600;
   padding: 0.3rem 0.85rem !important;
@@ -341,9 +341,9 @@ const BELL_CSS = `
   justify-content: center;
 }
 .sq-bell-footer-btn:hover {
-  color: #fff !important;
-  border-color: #6366f1 !important;
-  background: rgba(99,102,241,0.1) !important;
+  color: var(--sq-text-strong) !important;
+  border-color: var(--sq-indigo) !important;
+  background: rgba(var(--sq-indigo-rgb), 0.1) !important;
 }
 .sq-bell-footer-btn:focus { box-shadow: none !important; }
 `;
@@ -560,6 +560,7 @@ export const NotificationBell = () => {
         markAsRead,
         markAllRead,
         deleteNotification,
+        dropNotification,
         fetchNotifications,
     } = useNotifications({ poll: true });
 
@@ -608,6 +609,9 @@ export const NotificationBell = () => {
     };
 
     // ----- event_invite / event_public (3 buttons via /respond) -----
+    // Once answered, the invite has done its job: the backend deletes it
+    // (any answer, from the bell or from the event itself), so the row
+    // disappears here right away instead of asking again.
     const respondEvent = (n, response) =>
         guardInFlight(`evt-${n.id}-${response}`, async () => {
             const eid = (n.payload || {}).event_id;
@@ -620,7 +624,7 @@ export const NotificationBell = () => {
                     body: JSON.stringify({ response }),
                 }
             );
-            if (res?.ok) { markAsRead(n.id); fetchNotifications(); }
+            if (res?.ok) { dropNotification(n.id); fetchNotifications(); }
         });
 
     // ----- invite_suggestion (creator-only actions) -----

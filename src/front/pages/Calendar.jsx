@@ -30,7 +30,7 @@ const apiRespond = (eventId, response) =>
   }).then(handle);
 
 // ─── COLOUR PALETTE ──────────────────────────────────────────────────────────
-const PALETTE = ["#a855f7", "#f97316", "#22d3ee", "#34d399", "#f43f5e", "#facc15", "#60a5fa"];
+const PALETTE = ["var(--sq-purple)", "var(--sq-warn)", "var(--sq-info)", "var(--sq-success)", "var(--sq-danger)", "var(--sq-gold)", "var(--sq-info)"];
 const eventColor = (idx) => PALETTE[idx % PALETTE.length];
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ export const Calendar = ({ embedded = false } = {}) => {
       {!embedded && (
         <div style={S.header}>
           <div style={S.headerRow}>
-            <FiCalendar size={22} color="#6366f1" />
+            <FiCalendar size={22} color="var(--sq-indigo)" />
             <h1 style={S.title}>Calendar</h1>
           </div>
           <p style={S.subtitle}>All your events at a glance</p>
@@ -347,43 +347,43 @@ const S = {
   page: {
     minHeight: "100vh",
     background: `
-      radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,0.15), transparent 60%),
-      radial-gradient(900px 500px at 100% 10%, rgba(236,72,153,0.10), transparent 60%),
-      #0b0d12`,
-    color: "#e9ecef",
+      radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+      radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+      var(--sq-bg)`,
+    color: "var(--sq-text)",
     paddingTop: 80,
     paddingBottom: 100,
   },
   header:     { padding: "0 1.25rem 1rem" },
-  embeddedWrap: { color: "#e9ecef", paddingBottom: 20 },
+  embeddedWrap: { color: "var(--sq-text)", paddingBottom: 20 },
   headerRow:  { display: "flex", alignItems: "center", gap: 10, marginBottom: 4 },
-  title:      { margin: 0, fontSize: "1.6rem", fontWeight: 700, color: "#fff" },
-  subtitle:   { margin: 0, color: "#6c757d", fontSize: "0.9rem" },
+  title:      { margin: 0, fontSize: "1.6rem", fontWeight: 700, color: "var(--sq-text-strong)" },
+  subtitle:   { margin: 0, color: "var(--sq-muted)", fontSize: "0.9rem" },
   center:     { display: "flex", justifyContent: "center", paddingTop: 80 },
   wrap:       { padding: "0 1rem" },
   monthNav:   { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" },
-  navBtn:     { background: "#161922", border: "1px solid #262a36", color: "#e9ecef", borderRadius: 8, padding: "6px 10px", cursor: "pointer", display: "flex", alignItems: "center" },
-  monthLabel: { fontWeight: 700, fontSize: "1.1rem", color: "#fff" },
+  navBtn:     { background: "var(--sq-surface)", border: "1px solid var(--sq-line)", color: "var(--sq-text)", borderRadius: 8, padding: "6px 10px", cursor: "pointer", display: "flex", alignItems: "center" },
+  monthLabel: { fontWeight: 700, fontSize: "1.1rem", color: "var(--sq-text-strong)" },
   dayNames:   { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", marginBottom: 4 },
-  dayName:    { textAlign: "center", fontSize: "0.72rem", fontWeight: 600, color: "#6c757d", textTransform: "uppercase", letterSpacing: "0.05em", padding: "4px 0" },
+  dayName:    { textAlign: "center", fontSize: "0.72rem", fontWeight: 600, color: "var(--sq-muted)", textTransform: "uppercase", letterSpacing: "0.05em", padding: "4px 0" },
   grid:       { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2 },
-  panel:      { marginTop: "1rem", background: "#161922", border: "1px solid #262a36", borderRadius: 14, padding: "1rem" },
+  panel:      { marginTop: "1rem", background: "var(--sq-surface)", border: "1px solid var(--sq-line)", borderRadius: 14, padding: "1rem" },
   panelHead:  { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" },
-  panelTitle: { fontWeight: 700, color: "#fff", fontSize: "0.95rem" },
-  addBtn:     { background: "linear-gradient(135deg,#6366f1,#4f46e5)", border: "none", color: "#fff", borderRadius: 8, padding: "5px 12px", fontSize: "0.8rem", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 },
-  empty:      { color: "#6c757d", fontSize: "0.9rem", margin: 0 },
-  eventRow:   { display: "flex", alignItems: "flex-start", gap: 10, padding: "0.6rem 0.75rem", borderRadius: 10, cursor: "pointer", marginBottom: 4, borderLeft: "3px solid transparent", background: "#0f111a" },
-  eventTitle: { fontWeight: 600, color: "#e9ecef", fontSize: "0.9rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 },
-  eventMeta:  { display: "flex", alignItems: "center", gap: 4, color: "#6c757d", fontSize: "0.78rem", marginTop: 2 },
+  panelTitle: { fontWeight: 700, color: "var(--sq-text-strong)", fontSize: "0.95rem" },
+  addBtn:     { background: "linear-gradient(135deg,var(--sq-grad-b),var(--sq-indigo-strong))", border: "none", color: "var(--sq-on-accent)", borderRadius: 8, padding: "5px 12px", fontSize: "0.8rem", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 },
+  empty:      { color: "var(--sq-muted)", fontSize: "0.9rem", margin: 0 },
+  eventRow:   { display: "flex", alignItems: "flex-start", gap: 10, padding: "0.6rem 0.75rem", borderRadius: 10, cursor: "pointer", marginBottom: 4, borderLeft: "3px solid transparent", background: "var(--sq-bg-2)" },
+  eventTitle: { fontWeight: 600, color: "var(--sq-text)", fontSize: "0.9rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 },
+  eventMeta:  { display: "flex", alignItems: "center", gap: 4, color: "var(--sq-muted)", fontSize: "0.78rem", marginTop: 2 },
   loc:        { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 120 },
   pendingTag: {
     fontSize: "0.6rem", padding: "1px 6px", borderRadius: 999,
-    background: "#facc15", color: "#0b0d12", fontWeight: 700,
+    background: "var(--sq-gold)", color: "var(--sq-bg)", fontWeight: 700,
     textTransform: "uppercase", letterSpacing: "0.04em",
   },
   creatorTag: {
     fontSize: "0.6rem", padding: "1px 6px", borderRadius: 999,
-    background: "#22d3ee", color: "#0b0d12", fontWeight: 700,
+    background: "var(--sq-info)", color: "var(--sq-bg)", fontWeight: 700,
     textTransform: "uppercase", letterSpacing: "0.04em",
   },
 };
@@ -400,29 +400,29 @@ const CSS = `
   transition: background 0.15s;
   overflow: hidden;
 }
-.cal-cell:hover { background: #161922; }
+.cal-cell:hover { background: var(--sq-surface); }
 .cal-faded { cursor: default; opacity: 0.3; }
 .cal-faded:hover { background: transparent; }
-.cal-today  { background: #1a1d2e; border-color: #6366f1 !important; }
-.cal-selected { background: #1e2230 !important; border-color: #a855f7 !important; }
+.cal-today  { background: var(--sq-surface); border-color: var(--sq-indigo) !important; }
+.cal-selected { background: var(--sq-surface-2) !important; border-color: var(--sq-purple) !important; }
 .cal-num {
   font-size: 0.78rem;
   font-weight: 600;
-  color: #9ca3af;
+  color: var(--sq-text-2);
   text-align: right;
   padding-right: 3px;
   margin-bottom: 3px;
   line-height: 1;
 }
 .cal-num-today {
-  color: #6366f1 !important;
+  color: var(--sq-indigo) !important;
   font-weight: 800;
 }
 .cal-pill {
   display: flex;
   flex-direction: column;
-  background: rgba(255,255,255,0.06);
-  border-left: 3px solid #a855f7;
+  background: rgba(var(--sq-ink-rgb), 0.06);
+  border-left: 3px solid var(--sq-purple);
   border-radius: 4px;
   padding: 2px 4px;
   margin-bottom: 2px;
@@ -430,15 +430,15 @@ const CSS = `
   overflow: hidden;
   transition: background 0.12s;
 }
-.cal-pill:hover { background: rgba(255,255,255,0.12); }
+.cal-pill:hover { background: rgba(var(--sq-ink-rgb), 0.12); }
 .cal-pill-pending {
-  border-left-color: #facc15 !important;
-  background: rgba(250,204,21,0.08) !important;
+  border-left-color: var(--sq-gold) !important;
+  background: rgba(var(--sq-gold-rgb), 0.08) !important;
 }
 .cal-pill-title {
   font-size: 0.68rem;
   font-weight: 600;
-  color: #e9ecef;
+  color: var(--sq-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -446,17 +446,17 @@ const CSS = `
 }
 .cal-pill-time {
   font-size: 0.62rem;
-  color: #9ca3af;
+  color: var(--sq-text-2);
   line-height: 1.2;
 }
 .cal-more {
   font-size: 0.62rem;
-  color: #6c757d;
+  color: var(--sq-muted);
   padding-left: 3px;
   margin-top: 1px;
 }
 .cal-event-row { transition: background 0.12s; }
-.cal-event-row:hover { background: #1e2230 !important; }
+.cal-event-row:hover { background: var(--sq-surface-2) !important; }
 
 /* Response bar for the day-panel events */
 .cal-rsvp { display: flex; gap: 4px; margin-top: 8px; }
@@ -465,24 +465,24 @@ const CSS = `
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   padding: 4px 6px;
   border-radius: 6px;
-  border: 1px solid #262a36;
-  background: #0f111a;
-  color: #6c757d;
+  border: 1px solid var(--sq-line);
+  background: var(--sq-bg-2);
+  color: var(--sq-muted);
   font-size: 0.7rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
 }
-.cal-rsvp-btn:hover { background: #1e2230; color: #e9ecef; }
-.cal-rsvp-btn.active.going     { background: rgba(34,211,238,0.15); border-color: #22d3ee; color: #22d3ee; }
-.cal-rsvp-btn.active.maybe     { background: rgba(250,204,21,0.15); border-color: #facc15; color: #facc15; }
-.cal-rsvp-btn.active.not_going { background: rgba(244,63,94,0.15);  border-color: #f43f5e; color: #f43f5e; }
+.cal-rsvp-btn:hover { background: var(--sq-surface-2); color: var(--sq-text); }
+.cal-rsvp-btn.active.going     { background: rgba(var(--sq-info-rgb), 0.15); border-color: var(--sq-info); color: var(--sq-info); }
+.cal-rsvp-btn.active.maybe     { background: rgba(var(--sq-gold-rgb), 0.15); border-color: var(--sq-gold); color: var(--sq-gold); }
+.cal-rsvp-btn.active.not_going { background: rgba(var(--sq-danger-rgb), 0.15);  border-color: var(--sq-danger); color: var(--sq-danger); }
 .cal-rsvp-btn:disabled { opacity: 0.45; pointer-events: none; }
 .cal-map-link {
   margin-top: 6px;
   background: transparent;
-  border: 1px solid #2a8cf0;
-  color: #2a8cf0;
+  border: 1px solid var(--sq-info);
+  color: var(--sq-info);
   border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 600;
@@ -493,5 +493,5 @@ const CSS = `
   cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
-.cal-map-link:hover { background: #2a8cf0; color: #fff; }
+.cal-map-link:hover { background: var(--sq-info); color: var(--sq-on-accent); }
 `;

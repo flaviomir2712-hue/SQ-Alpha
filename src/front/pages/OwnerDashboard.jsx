@@ -23,43 +23,43 @@ const CSS = `
 .owner-page {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(99,102,241,0.15), transparent 60%),
-    radial-gradient(900px 500px at 100% 10%, rgba(236,72,153,0.10), transparent 60%),
-    #0b0d12;
-  color: #e9ecef; padding-top: 80px; padding-bottom: 110px;
+    radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(var(--sq-pink-rgb), 0.10), transparent 60%),
+    var(--sq-bg);
+  color: var(--sq-text); padding-top: 80px; padding-bottom: 110px;
 }
 .owner-inner { max-width: 820px; margin: 0 auto; padding: 0 1rem; }
-.owner-head { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.4rem; color: #fff; margin-bottom: 1rem; }
-.owner-card { background: #161922; border: 1px solid #262a36; border-radius: 14px; color: #e9ecef; cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
-.owner-card:hover { transform: translateY(-2px); border-color: #6366f1; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
-.owner-card-img { width: 100%; height: 130px; object-fit: cover; border-bottom: 1px solid #262a36; border-radius: 14px 14px 0 0; }
-.owner-card-noimg { width: 100%; height: 130px; display: flex; align-items: center; justify-content: center; color: #2a2f42; background: linear-gradient(135deg,#1e2230,#0f111a); border-radius: 14px 14px 0 0; }
+.owner-head { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.4rem; color: var(--sq-text-strong); margin-bottom: 1rem; }
+.owner-card { background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 14px; color: var(--sq-text); cursor: pointer; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.owner-card:hover { transform: translateY(-2px); border-color: var(--sq-indigo); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+.owner-card-img { width: 100%; height: 130px; object-fit: cover; border-bottom: 1px solid var(--sq-line); border-radius: 14px 14px 0 0; }
+.owner-card-noimg { width: 100%; height: 130px; display: flex; align-items: center; justify-content: center; color: var(--sq-line); background: linear-gradient(135deg,var(--sq-surface-2),var(--sq-bg-2)); border-radius: 14px 14px 0 0; }
 /* Switcher dropdown (the wireframe gesture) */
 .owner-switch-toggle.dropdown-toggle::after { display: none; }
 .owner-switch-toggle {
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
   width: 100%; max-width: 420px;
-  background: #0f111a !important; border: 1px solid #2a2f42 !important; color: #fff !important;
+  background: var(--sq-bg-2) !important; border: 1px solid var(--sq-line) !important; color: var(--sq-text-strong) !important;
   border-radius: 12px !important; padding: 0.7rem 0.9rem !important; font-weight: 600;
 }
-.owner-switch-toggle:hover { border-color: #6366f1 !important; }
-.owner-switch-menu { background: #161922; border: 1px solid #262a36; min-width: 280px; }
-.owner-switch-menu .dropdown-item { color: #e9ecef; }
-.owner-switch-menu .dropdown-item:hover { background: #1e2230; color: #fff; }
-.owner-switch-menu .dropdown-divider { border-color: #262a36; }
+.owner-switch-toggle:hover { border-color: var(--sq-indigo) !important; }
+.owner-switch-menu { background: var(--sq-surface); border: 1px solid var(--sq-line); min-width: 280px; }
+.owner-switch-menu .dropdown-item { color: var(--sq-text); }
+.owner-switch-menu .dropdown-item:hover { background: var(--sq-surface-2); color: var(--sq-text-strong); }
+.owner-switch-menu .dropdown-divider { border-color: var(--sq-line); }
 .owner-page .form-control, .owner-page .form-control:focus,
 .owner-page .form-select, .owner-page .form-select:focus,
 .owner-modal .form-control, .owner-modal .form-control:focus,
 .owner-modal .form-select, .owner-modal .form-select:focus {
-  background-color: #0f111a !important; color: #e9ecef !important; border-color: #2a2f42 !important; box-shadow: none;
+  background-color: var(--sq-bg-2) !important; color: var(--sq-text) !important; border-color: var(--sq-line) !important; box-shadow: none;
 }
-.owner-modal .modal-content { background: #161922; color: #e9ecef; border: 1px solid #262a36; border-radius: 14px; }
-.owner-modal .modal-header, .owner-modal .modal-footer { border-color: #262a36; }
-.owner-thumb { width: 100px; height: 100px; border-radius: 14px; object-fit: cover; border: 3px solid #6366f1; background: #0f111a; }
-.owner-thumb-fallback { width: 100px; height: 100px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,#1e2230,#0f111a); color: #3a3f55; border: 1px solid #262a36; }
-.sq-grad-btn { background: linear-gradient(135deg,#6366f1,#4f46e5); border: none; font-weight: 600; }
-.sq-grad-btn:hover, .sq-grad-btn:focus { background: linear-gradient(135deg,#4f46e5,#4338ca); }
-.owner-stars svg { color: #f5b301; }
+.owner-modal .modal-content { background: var(--sq-surface); color: var(--sq-text); border: 1px solid var(--sq-line); border-radius: 14px; }
+.owner-modal .modal-header, .owner-modal .modal-footer { border-color: var(--sq-line); }
+.owner-thumb { width: 100px; height: 100px; border-radius: 14px; object-fit: cover; border: 3px solid var(--sq-indigo); background: var(--sq-bg-2); }
+.owner-thumb-fallback { width: 100px; height: 100px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg,var(--sq-surface-2),var(--sq-bg-2)); color: var(--sq-line-2); border: 1px solid var(--sq-line); }
+.sq-grad-btn { background: linear-gradient(135deg,var(--sq-grad-b),var(--sq-indigo-strong)); border: none; font-weight: 600; }
+.sq-grad-btn:hover, .sq-grad-btn:focus { background: linear-gradient(135deg,var(--sq-indigo-strong),var(--sq-indigo-strong)); }
+.owner-stars svg { color: var(--sq-gold); }
 `;
 
 const CATEGORIES = [
@@ -145,7 +145,7 @@ export const OwnerDashboard = () => {
           ) : businesses.length === 0 ? (
             <Card className="owner-card" style={{ cursor: "default" }}>
               <Card.Body className="text-center py-5">
-                <FiBriefcase size={42} className="mb-3" style={{ color: "#3a3f55" }} />
+                <FiBriefcase size={42} className="mb-3" style={{ color: "var(--sq-line-2)" }} />
                 <h5 className="text-light">You don't manage any business yet</h5>
                 <p className="text-secondary small mb-3">
                   Create one to get a public profile with events, posts and reviews.

@@ -22,34 +22,34 @@ import { FiAtSign, FiMail, FiCheckCircle } from "react-icons/fi";
 
 const MODAL_CSS = `
 .sq-reset-modal .modal-content {
-	background: #161922;
-	color: #e9ecef;
-	border: 1px solid #262a36;
+	background: var(--sq-surface);
+	color: var(--sq-text);
+	border: 1px solid var(--sq-line);
 	border-radius: 14px;
 }
 .sq-reset-modal .form-control,
 .sq-reset-modal .form-control:focus {
-	background-color: #0f111a !important;
-	color: #e9ecef !important;
-	border-color: #2a2f42 !important;
+	background-color: var(--sq-bg-2) !important;
+	color: var(--sq-text) !important;
+	border-color: var(--sq-line) !important;
 	box-shadow: none;
 }
-.sq-reset-modal .form-control::placeholder { color: #6c757d; }
+.sq-reset-modal .form-control::placeholder { color: var(--sq-muted); }
 .sq-reset-modal .form-label {
-	color: #adb5bd;
+	color: var(--sq-text-2);
 	font-size: 0.78rem;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	margin-bottom: 0.35rem;
 }
 .sq-reset-submit {
-	background: linear-gradient(135deg, #6366f1, #4f46e5);
+	background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong));
 	border: none;
 	font-weight: 600;
 }
 .sq-reset-submit:hover,
 .sq-reset-submit:focus {
-	background: linear-gradient(135deg, #4f46e5, #4338ca);
+	background: linear-gradient(135deg, var(--sq-indigo-strong), var(--sq-indigo-strong));
 }
 `;
 
@@ -108,7 +108,7 @@ export const ResetPasswordModal = ({ show, onHide }) => {
 				<Modal.Body>
 					{done ? (
 						<div className="text-center py-2">
-							<FiCheckCircle size={44} color="#22c55e" className="mb-3" />
+							<FiCheckCircle size={44} color="var(--sq-success)" className="mb-3" />
 							<h5 className="mb-2">Check your inbox</h5>
 							<p className="text-secondary mb-3">
 								If that account exists, we've sent a reset link to its email

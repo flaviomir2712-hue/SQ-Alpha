@@ -233,20 +233,20 @@ const countActiveFilters = (days, visibility, status) => {
 // STYLES (dark, coherent avec EventModal / Profile)
 // =====================================================
 const NAVBAR_CSS = `
-.sq-navbar { background: #0f111a !important; border-bottom: 1px solid #262a36; padding-top: env(safe-area-inset-top, 0px) !important; }
-.sq-navbar .navbar-brand { color: #fff; }
+.sq-navbar { background: var(--sq-bg-2) !important; border-bottom: 1px solid var(--sq-line); padding-top: env(safe-area-inset-top, 0px) !important; }
+.sq-navbar .navbar-brand { color: var(--sq-text-strong); }
 
 .sq-chat-modal .modal-content {
-  background: #161922; color: #e9ecef;
-  border: 1px solid #262a36; border-radius: 14px;
+  background: var(--sq-surface); color: var(--sq-text);
+  border: 1px solid var(--sq-line); border-radius: 14px;
 }
 .sq-chat-modal .modal-header,
-.sq-chat-modal .modal-footer { border-color: #262a36; }
+.sq-chat-modal .modal-footer { border-color: var(--sq-line); }
 
 /* Carte de chat */
 .sq-chat-card {
   display: flex; align-items: center; gap: 0.75rem;
-  background: #0f111a; border: 1px solid #262a36;
+  background: var(--sq-bg-2); border: 1px solid var(--sq-line);
   border-radius: 12px; padding: 0.6rem 0.75rem; margin-bottom: 0.6rem;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -254,24 +254,24 @@ const NAVBAR_CSS = `
 }
 .sq-chat-card:hover {
   transform: translateY(-2px);
-  border-color: #6366f1;
-  box-shadow: 0 6px 16px rgba(99,102,241,0.15);
+  border-color: var(--sq-indigo);
+  box-shadow: 0 6px 16px rgba(var(--sq-indigo-rgb), 0.15);
 }
-.sq-chat-card.has-unread { border-color: #6366f1; }
+.sq-chat-card.has-unread { border-color: var(--sq-indigo); }
 
 .sq-chat-avatar {
   width: 56px; height: 56px; border-radius: 12px;
-  object-fit: cover; background: #1e2230; flex-shrink: 0;
-  border: 1px solid #262a36;
+  object-fit: cover; background: var(--sq-surface-2); flex-shrink: 0;
+  border: 1px solid var(--sq-line);
 }
 .sq-chat-avatar-fallback {
   width: 56px; height: 56px; border-radius: 12px; flex-shrink: 0;
-  background: linear-gradient(135deg, #6366f1, #ec4899);
-  display: flex; align-items: center; justify-content: center; color: #fff;
-  border: 1px solid #262a36;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-grad-a));
+  display: flex; align-items: center; justify-content: center; color: var(--sq-on-accent);
+  border: 1px solid var(--sq-line);
 }
 .sq-chat-avatar-fallback.dm {
-  background: linear-gradient(135deg, #ec4899, #f97316);
+  background: linear-gradient(135deg, var(--sq-grad-a), var(--sq-warn));
 }
 
 .sq-chat-card-body { flex: 1; min-width: 0; }
@@ -279,26 +279,26 @@ const NAVBAR_CSS = `
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
 }
 .sq-chat-card-title {
-  font-weight: 700; color: #fff; font-size: 1rem;
+  font-weight: 700; color: var(--sq-text-strong); font-size: 1rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   flex: 1; min-width: 0;
   display: flex; align-items: center; gap: 0.4rem;
 }
 .sq-chat-card-time {
-  font-size: 0.72rem; color: #6c757d; flex-shrink: 0;
+  font-size: 0.72rem; color: var(--sq-muted); flex-shrink: 0;
 }
 .sq-chat-card-preview {
-  font-size: 0.85rem; color: #adb5bd;
+  font-size: 0.85rem; color: var(--sq-text-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   margin-top: 0.15rem;
 }
 .sq-chat-card-empty {
-  font-size: 0.8rem; color: #6c757d; font-style: italic;
+  font-size: 0.8rem; color: var(--sq-muted); font-style: italic;
   margin-top: 0.15rem;
 }
 .sq-chat-type-badge {
-  background: #1e2230; color: #adb5bd;
-  border: 1px solid #262a36;
+  background: var(--sq-surface-2); color: var(--sq-text-2);
+  border: 1px solid var(--sq-line);
   font-size: 0.6rem; font-weight: 700;
   border-radius: 999px;
   padding: 0.05rem 0.45rem;
@@ -307,7 +307,7 @@ const NAVBAR_CSS = `
   flex-shrink: 0;
 }
 .sq-chat-card-unread {
-  background: #ef4444; color: #fff;
+  background: var(--sq-danger-strong); color: var(--sq-on-accent);
   font-size: 0.68rem; font-weight: 700;
   border-radius: 999px;
   padding: 0.1rem 0.45rem;
@@ -329,47 +329,47 @@ const NAVBAR_CSS = `
 
 /* Search */
 .sq-chat-search-input {
-  background: #0f111a !important; color: #e9ecef !important;
-  border: 1px solid #262a36 !important;
+  background: var(--sq-bg-2) !important; color: var(--sq-text) !important;
+  border: 1px solid var(--sq-line) !important;
 }
-.sq-chat-search-input::placeholder { color: #6c757d; }
+.sq-chat-search-input::placeholder { color: var(--sq-muted); }
 .sq-chat-search-input:focus {
-  border-color: #6366f1 !important;
-  box-shadow: 0 0 0 0.15rem rgba(99,102,241,0.25) !important;
+  border-color: var(--sq-indigo) !important;
+  box-shadow: 0 0 0 0.15rem rgba(var(--sq-indigo-rgb), 0.25) !important;
 }
 .sq-chat-search-prefix {
-  background: #0f111a; border: 1px solid #262a36; border-right: 0;
-  color: #adb5bd;
+  background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-right: 0;
+  color: var(--sq-text-2);
 }
 .sq-chat-section-title {
-  color: #adb5bd; text-transform: uppercase;
+  color: var(--sq-text-2); text-transform: uppercase;
   font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
   margin: 0.75rem 0 0.4rem 0.1rem;
 }
 .sq-chat-empty-results {
-  color: #6c757d; font-size: 0.85rem; font-style: italic;
+  color: var(--sq-muted); font-size: 0.85rem; font-style: italic;
   padding: 0.3rem 0.25rem 0.5rem;
 }
 
 /* Thread */
 .sq-chat-thread {
-  background: #0f111a; border: 1px solid #262a36; border-radius: 12px;
+  background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 12px;
   height: 300px; overflow-y: auto; padding: 0.75rem;
 }
 .sq-chat-msg { margin-bottom: 0.6rem; position: relative; }
 .sq-chat-msg .bubble {
   display: inline-block; padding: 0.4rem 0.7rem;
   border-radius: 10px; max-width: 80%;
-  background: #1e2230; color: #e9ecef;
+  background: var(--sq-surface-2); color: var(--sq-text);
   text-align: left;
 }
 .sq-chat-msg.mine { text-align: right; }
 .sq-chat-msg.mine .bubble {
-  background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong)); color: var(--sq-on-accent);
 }
-.sq-chat-msg .meta { font-size: 0.72rem; color: #6c757d; }
+.sq-chat-msg .meta { font-size: 0.72rem; color: var(--sq-muted); }
 .sq-chat-msg .meta-edited {
-  font-size: 0.68rem; color: #6c757d; font-style: italic;
+  font-size: 0.68rem; color: var(--sq-muted); font-style: italic;
   margin-left: 0.3rem;
 }
 .sq-chat-msg .sq-chat-img {
@@ -379,74 +379,74 @@ const NAVBAR_CSS = `
 .sq-chat-msg .sq-chat-audio { display: block; max-width: 240px; }
 .sq-chat-edit-btn {
   background: transparent !important; border: none !important;
-  color: #adb5bd !important;
+  color: var(--sq-text-2) !important;
   font-size: 0.7rem !important;
   padding: 0 0.25rem !important;
   margin-left: 0.25rem;
   vertical-align: middle;
 }
-.sq-chat-edit-btn:hover { color: #fff !important; }
+.sq-chat-edit-btn:hover { color: var(--sq-text-strong) !important; }
 .sq-chat-edit-form {
   display: inline-flex; gap: 0.3rem; align-items: center;
   max-width: 90%;
 }
 .sq-chat-edit-input {
-  background: #0f111a !important; color: #e9ecef !important;
-  border: 1px solid #6366f1 !important;
+  background: var(--sq-bg-2) !important; color: var(--sq-text) !important;
+  border: 1px solid var(--sq-indigo) !important;
   font-size: 0.85rem !important;
   padding: 0.3rem 0.5rem !important;
   min-width: 180px;
 }
 .sq-chat-edit-input:focus {
-  box-shadow: 0 0 0 0.15rem rgba(99,102,241,0.25) !important;
+  box-shadow: 0 0 0 0.15rem rgba(var(--sq-indigo-rgb), 0.25) !important;
 }
 .sq-chat-edit-save {
-  background: #4f46e5 !important; border: none !important; color: #fff !important;
+  background: var(--sq-indigo-strong) !important; border: none !important; color: var(--sq-on-accent) !important;
   font-size: 0.78rem !important; padding: 0.25rem 0.45rem !important;
 }
 .sq-chat-edit-cancel {
-  background: #1e2230 !important; border: 1px solid #262a36 !important; color: #adb5bd !important;
+  background: var(--sq-surface-2) !important; border: 1px solid var(--sq-line) !important; color: var(--sq-text-2) !important;
   font-size: 0.78rem !important; padding: 0.25rem 0.45rem !important;
 }
 
 /* Media buttons */
 .sq-chat-media-btn {
-  background: #1e2230 !important; color: #adb5bd !important;
-  border: 1px solid #262a36 !important;
+  background: var(--sq-surface-2) !important; color: var(--sq-text-2) !important;
+  border: 1px solid var(--sq-line) !important;
 }
-.sq-chat-media-btn:hover { background: #262a36 !important; color: #fff !important; }
+.sq-chat-media-btn:hover { background: var(--sq-surface-2) !important; color: var(--sq-text-strong) !important; }
 .sq-chat-media-btn.recording {
-  background: #ef4444 !important; color: #fff !important;
-  border-color: #ef4444 !important;
+  background: var(--sq-danger-strong) !important; color: var(--sq-on-accent) !important;
+  border-color: var(--sq-danger) !important;
   animation: sq-pulse 1s ease-in-out infinite;
 }
 @keyframes sq-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
-  50%      { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--sq-danger-rgb), 0.6); }
+  50%      { box-shadow: 0 0 0 6px rgba(var(--sq-danger-rgb), 0); }
 }
 
 /* Fullscreen button in chat modal header */
 .sq-chat-fullscreen-btn {
-  border: 1px solid #262a36 !important;
+  border: 1px solid var(--sq-line) !important;
   background: transparent !important;
-  color: #adb5bd !important;
+  color: var(--sq-text-2) !important;
   padding: 0.25rem 0.5rem !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
 }
 .sq-chat-fullscreen-btn:hover {
-  border-color: #6366f1 !important;
-  color: #fff !important;
-  background: rgba(99,102,241,0.1) !important;
+  border-color: var(--sq-indigo) !important;
+  color: var(--sq-text-strong) !important;
+  background: rgba(var(--sq-indigo-rgb), 0.1) !important;
 }
 
 /* Hamburger dropdown */
  /* Map-filter toggle — smaller than the rest, sits next to the brand */
  .sq-filter-toggle.dropdown-toggle::after { display: none; }
  .sq-filter-toggle {
-   background: rgba(255,255,255,0.06) !important;
-   border: 1px solid #262a36 !important;
+   background: rgba(var(--sq-ink-rgb), 0.06) !important;
+   border: 1px solid var(--sq-line) !important;
    border-radius: 999px !important;
    padding: 0.25rem 0.55rem !important;
    display: inline-flex !important;
@@ -454,39 +454,39 @@ const NAVBAR_CSS = `
    gap: 0.25rem;
    min-height: 28px;
  }
- .sq-filter-toggle:hover { background: rgba(255,255,255,0.12) !important; border-color: #6366f1 !important; }
+ .sq-filter-toggle:hover { background: rgba(var(--sq-ink-rgb), 0.12) !important; border-color: var(--sq-indigo) !important; }
  .sq-filter-toggle:focus { box-shadow: none !important; }
 
  /* Wider menu for the 3-section filter dropdown */
  .sq-filter-dropdown {
-   background: #161922; border: 1px solid #262a36;
-   color: #e9ecef; min-width: 260px;
+   background: var(--sq-surface); border: 1px solid var(--sq-line);
+   color: var(--sq-text); min-width: 260px;
    padding-top: 0.25rem;
    max-height: 70vh;
    overflow-y: auto;
  }
- .sq-filter-dropdown .dropdown-item { color: #e9ecef; font-size: 0.88rem; }
+ .sq-filter-dropdown .dropdown-item { color: var(--sq-text); font-size: 0.88rem; }
  .sq-filter-dropdown .dropdown-item:hover,
- .sq-filter-dropdown .dropdown-item:focus { background: #1e2230; color: #fff; }
+ .sq-filter-dropdown .dropdown-item:focus { background: var(--sq-surface-2); color: var(--sq-text-strong); }
  .sq-filter-dropdown .dropdown-item.active,
- .sq-filter-dropdown .dropdown-item:active { background: rgba(99,102,241,0.18) !important; color: #fff !important; }
+ .sq-filter-dropdown .dropdown-item:active { background: rgba(var(--sq-indigo-rgb), 0.18) !important; color: var(--sq-text-strong) !important; }
  .sq-filter-dropdown .dropdown-header {
-   color: #adb5bd;
+   color: var(--sq-text-2);
    text-transform: uppercase;
    font-size: 0.7rem;
    letter-spacing: 0.05em;
    font-weight: 700;
    padding-top: 0.4rem;
  }
- .sq-filter-dropdown .dropdown-divider { border-color: #262a36; }
+ .sq-filter-dropdown .dropdown-divider { border-color: var(--sq-line); }
  .sq-filter-reset {
-   color: #f43f5e !important;
+   color: var(--sq-danger) !important;
    font-weight: 600;
  }
- .sq-filter-reset:hover { background: #2a1212 !important; color: #ff8a8a !important; }
+ .sq-filter-reset:hover { background: var(--sq-danger-tint) !important; color: var(--sq-danger) !important; }
  .sq-filter-badge {
-   background: #6366f1 !important;
-   color: #fff !important;
+   background: var(--sq-indigo-strong) !important;
+   color: var(--sq-on-accent) !important;
    font-size: 0.6rem !important;
    font-weight: 700;
    padding: 0.15rem 0.4rem !important;
@@ -499,16 +499,16 @@ const NAVBAR_CSS = `
  }
  .sq-menu-toggle:focus { box-shadow: none !important; }
  .sq-menu-dropdown {
-   background: #161922; border: 1px solid #262a36;
-   color: #e9ecef; min-width: 220px;
+   background: var(--sq-surface); border: 1px solid var(--sq-line);
+   color: var(--sq-text); min-width: 220px;
  }
- .sq-menu-dropdown .dropdown-item { color: #e9ecef; }
+ .sq-menu-dropdown .dropdown-item { color: var(--sq-text); }
  .sq-menu-dropdown .dropdown-item:hover,
- .sq-menu-dropdown .dropdown-item:focus { background: #1e2230; color: #fff; }
- .sq-menu-dropdown .dropdown-header { color: #adb5bd; }
- .sq-menu-dropdown .dropdown-divider { border-color: #262a36; }
- .sq-menu-logout { color: #ff6b6b !important; }
- .sq-menu-logout:hover { background: #2a1212 !important; color: #ff8a8a !important; }
+ .sq-menu-dropdown .dropdown-item:focus { background: var(--sq-surface-2); color: var(--sq-text-strong); }
+ .sq-menu-dropdown .dropdown-header { color: var(--sq-text-2); }
+ .sq-menu-dropdown .dropdown-divider { border-color: var(--sq-line); }
+ .sq-menu-logout { color: var(--sq-danger) !important; }
+ .sq-menu-logout:hover { background: var(--sq-danger-tint) !important; color: var(--sq-danger) !important; }
 
  @media (max-width: 575.98px) {
    .sq-navbar .navbar-brand { font-size: 1.5rem; }
@@ -1002,7 +1002,7 @@ export const Navbar = () => {
                     <div className="d-flex align-items-center gap-2">
                         <Link to="/app" className="text-decoration-none">
                             <NavbarBs.Brand className="fw-bold fs-3 mb-0">
-                                <img src="/logoSideQuest.png" alt="SideQuest" style={{ filter: "brightness(0) invert(1)", height: "32px", width:"auto" }} />
+                                <img src="/logoSideQuest.png" alt="SideQuest" style={{ filter: "var(--sq-logo-filter)", height: "32px", width:"auto" }} />
                             </NavbarBs.Brand>
                         </Link>
 
@@ -1021,7 +1021,7 @@ export const Navbar = () => {
                                     title="Filter events on the map"
                                     aria-label="Filter events on the map"
                                 >
-                                    <FiFilter size={20} color="white" aria-hidden="true" />
+                                    <FiFilter size={20} color="var(--sq-text-strong)" aria-hidden="true" />
                                     {activeFilterCount > 0 && (
                                         <Badge pill className="sq-filter-badge ms-1">
                                             {activeFilterCount}
@@ -1119,7 +1119,7 @@ export const Navbar = () => {
                                     title="My messages"
                                     aria-label={`My messages${chatUnread > 0 ? ` (${chatUnread} unread)` : ""}`}
                                 >
-                                    <FiMail size={24} color="white" aria-hidden="true" />
+                                    <FiMail size={24} color="var(--sq-text-strong)" aria-hidden="true" />
                                     {chatUnread > 0 && (
                                         <Badge
                                             bg="danger"
@@ -1141,7 +1141,7 @@ export const Navbar = () => {
                                         aria-label="Open user menu"
                                         title="Menu"
                                     >
-                                        <FiMenu size={28} color="white" aria-hidden="true" />
+                                        <FiMenu size={28} color="var(--sq-text-strong)" aria-hidden="true" />
                                     </Dropdown.Toggle>
 
                                     <Dropdown.Menu className="sq-menu-dropdown">
@@ -1419,7 +1419,7 @@ export const Navbar = () => {
                                                 ) : (
                                                     <div className="bubble">
                                                         {isDeleted ? (
-                                                            <em style={{ color: "rgba(255,255,255,0.6)" }}>
+                                                            <em style={{ color: "rgba(var(--sq-ink-rgb), 0.6)" }}>
                                                                 🚫 Mensaje eliminado
                                                             </em>
                                                         ) : (

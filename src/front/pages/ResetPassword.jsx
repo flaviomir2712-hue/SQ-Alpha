@@ -22,13 +22,13 @@ const AUTH_CSS = `
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: radial-gradient(circle at top, #1a1d29 0%, #0b0d13 70%);
+	background: radial-gradient(circle at top, var(--sq-surface) 0%, var(--sq-bg) 70%);
 	padding: 4rem 1rem 2rem;
 }
 .sq-auth-card {
-	background: #161922;
-	color: #e9ecef;
-	border: 1px solid #262a36;
+	background: var(--sq-surface);
+	color: var(--sq-text);
+	border: 1px solid var(--sq-line);
 	border-radius: 14px;
 	max-width: 420px;
 	width: 100%;
@@ -36,34 +36,34 @@ const AUTH_CSS = `
 }
 .sq-auth-card .form-control,
 .sq-auth-card .form-control:focus {
-	background-color: #0f111a !important;
-	color: #e9ecef !important;
-	border-color: #2a2f42 !important;
+	background-color: var(--sq-bg-2) !important;
+	color: var(--sq-text) !important;
+	border-color: var(--sq-line) !important;
 	box-shadow: none;
 }
-.sq-auth-card .form-control::placeholder { color: #6c757d; }
+.sq-auth-card .form-control::placeholder { color: var(--sq-muted); }
 .sq-auth-card .form-label {
-	color: #adb5bd;
+	color: var(--sq-text-2);
 	font-size: 0.78rem;
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	margin-bottom: 0.35rem;
 }
 .sq-auth-submit {
-	background: linear-gradient(135deg, #6366f1, #4f46e5);
+	background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong));
 	border: none;
 	font-weight: 600;
 }
 .sq-auth-submit:hover,
 .sq-auth-submit:focus {
-	background: linear-gradient(135deg, #4f46e5, #4338ca);
+	background: linear-gradient(135deg, var(--sq-indigo-strong), var(--sq-indigo-strong));
 }
 .sq-auth-link {
-	color: #6366f1;
+	color: var(--sq-indigo);
 	text-decoration: none;
 	font-weight: 600;
 }
-.sq-auth-link:hover { color: #ec4899; }
+.sq-auth-link:hover { color: var(--sq-pink); }
 `;
 
 export const ResetPassword = () => {
@@ -129,12 +129,12 @@ export const ResetPassword = () => {
 							<img
 								src={logoSideQuest}
 								alt="SideQuest"
-								style={{ filter: "brightness(0) invert(1)", height: "60px", width: "auto" }} />
+								style={{ filter: "var(--sq-logo-filter)", height: "60px", width: "auto" }} />
 						</h2>
 
 						{done ? (
 							<div className="text-center py-3">
-								<FiCheckCircle size={44} color="#22c55e" className="mb-3" />
+								<FiCheckCircle size={44} color="var(--sq-success)" className="mb-3" />
 								<h5 className="mb-2">Password updated</h5>
 								<p className="text-secondary mb-3">
 									You can now log in with your new password.

@@ -84,9 +84,9 @@ export const createMarkerAvatarElement = (event, size = 56, goingCount = 0, tool
     `width:${size}px;height:${size}px;border-radius:50%;` +
     `overflow:hidden;border:2px solid #fff;` +
     `box-shadow:0 2px 8px rgba(0,0,0,0.4);` +
-    `background:linear-gradient(135deg,#6366f1,#ec4899);` +
+    `background:linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a));` +
     `display:flex;align-items:center;justify-content:center;` +
-    `color:#fff;font-weight:700;font-size:1.1rem;` +
+    `color:var(--sq-on-accent);font-weight:700;font-size:1.1rem;` +
     `box-sizing:border-box;`;
 
   // The logo asset is much taller than wide — `contain` at 65/55%
@@ -99,18 +99,18 @@ export const createMarkerAvatarElement = (event, size = 56, goingCount = 0, tool
   const countStyle =
     `position:absolute;left:50%;top:100%;` +
     `transform:translate(-50%,-50%);` +
-    `background:linear-gradient(135deg,#22d3ee,#4f46e5);` +
-    `color:#fff;font-size:0.66rem;font-weight:700;` +
+    `background:linear-gradient(135deg,var(--sq-info),var(--sq-indigo-strong));` +
+    `color:var(--sq-on-accent);font-size:0.66rem;font-weight:700;` +
     `padding:2px 8px;border-radius:999px;` +
-    `white-space:nowrap;border:2px solid #0b0d12;` +
+    `white-space:nowrap;border:2px solid var(--sq-bg);` +
     `box-shadow:0 1px 4px rgba(0,0,0,0.5);` +
     `pointer-events:none;line-height:1.15;z-index:5;`;
 
   const tipStyle =
     `position:absolute;bottom:calc(100% + 10px);left:50%;` +
     `transform:translateX(-50%);` +
-    `background:rgba(22,25,34,0.96);color:#e9ecef;` +
-    `border:1px solid #262a36;border-radius:10px;` +
+    `background:rgba(var(--sq-bg-rgb), 0.96);color:var(--sq-text);` +
+    `border:1px solid var(--sq-line);border-radius:10px;` +
     `padding:5px 10px;font-size:0.8rem;font-weight:500;` +
     `white-space:nowrap;` +
     `opacity:0;pointer-events:none;` +
@@ -160,7 +160,7 @@ export const MarkerAvatar = ({ src, alt = "avatar", size = 56 }) => (
       overflow: "hidden",
       border: "2px solid #fff",
       boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
-      background: "linear-gradient(135deg,#6366f1,#ec4899)",
+      background: "linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a))",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",

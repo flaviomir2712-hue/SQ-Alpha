@@ -29,8 +29,15 @@ import { DiscoverPanel } from "./DiscoverPanel";
 // (cambios hechos en este navegador desde modales fuera del mapa).
 import { getSocket, EVENTS_CHANGED_EVENT } from "../services/socket";
 import "./mapview.css";
+import { getTheme } from "../services/theme";
 
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+// Map style follows the app theme. "dark" is OpenFreeMap's dark style;
+// if it ever fails to load we fall back to the light "liberty" style.
+const MAP_STYLES = {
+  light: "https://tiles.openfreemap.org/styles/liberty",
+  dark: "https://tiles.openfreemap.org/styles/dark",
+};
+const mapStyleFor = (theme) => MAP_STYLES[theme] || MAP_STYLES.light;
 
 // Hover rule for the marker tooltip — has to live in a stylesheet (CSS
 // rules don't run inline), so we inject it once via a <style> tag at the
@@ -82,17 +89,17 @@ const MARKER_HOVER_CSS = `
   z-index: 1020;
   display: inline-flex; align-items: center; gap: 0.4rem;
   padding: 0.45rem 0.85rem;
-  background: rgba(15, 17, 26, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(var(--sq-bg-rgb), 0.82);
+  border: 1px solid rgba(var(--sq-ink-rgb), 0.1);
   border-radius: 999px;
-  color: #e9ecef; font-weight: 600; font-size: 0.85rem;
+  color: var(--sq-text); font-weight: 600; font-size: 0.85rem;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
           backdrop-filter: blur(16px) saturate(160%);
   transition: border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
-.sq-discover-fab:hover { border-color: #6366f1; color: #fff; }
+.sq-discover-fab:hover { border-color: var(--sq-indigo); color: var(--sq-text-strong); }
 .sq-discover-fab:active { transform: scale(0.96); }
 /* Fuera mientras hay un modal abierto (mismo criterio que .sq-bottom-nav). */
 body.modal-open .sq-discover-fab { display: none; }
@@ -122,8 +129,8 @@ body.modal-open .maplibregl-ctrl-top-right { display: none; }
   top: calc(68px + env(safe-area-inset-top, 0px)); left: 12px;
   z-index: 1000;
   display: flex; align-items: center; gap: 4px;
-  background: rgba(11,13,18,0.92);
-  border: 1px solid #262a36; border-radius: 999px;
+  background: rgba(var(--sq-bg-rgb), 0.92);
+  border: 1px solid var(--sq-line); border-radius: 999px;
   padding: 4px;
   box-shadow: 0 4px 14px rgba(0,0,0,0.45);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -131,20 +138,20 @@ body.modal-open .maplibregl-ctrl-top-right { display: none; }
 .sq-skip-arrow {
   width: 30px; height: 30px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: transparent; border: none; color: #e9ecef; cursor: pointer;
+  background: transparent; border: none; color: var(--sq-text); cursor: pointer;
 }
-.sq-skip-arrow:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.sq-skip-arrow:hover { background: rgba(var(--sq-ink-rgb), 0.08); color: var(--sq-text-strong); }
 .sq-skip-arrow:disabled { opacity: 0.35; cursor: default; }
 .sq-skip-mode {
   min-width: 34px; height: 34px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; gap: 3px;
-  background: linear-gradient(135deg,#6366f1,#ec4899); border: none;
-  color: #fff; cursor: pointer; font-size: 0.62rem; font-weight: 700;
+  background: linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a)); border: none;
+  color: var(--sq-on-accent); cursor: pointer; font-size: 0.62rem; font-weight: 700;
   padding: 0 6px;
 }
 .sq-skip-mode:hover { filter: brightness(1.08); }
 .sq-skip-count {
-  font-size: 0.6rem; color: #adb5bd; padding: 0 4px; min-width: 30px; text-align: center;
+  font-size: 0.6rem; color: var(--sq-text-2); padding: 0 4px; min-width: 30px; text-align: center;
 }
 body.modal-open .sq-event-skipper { display: none; }
 `;
@@ -325,7 +332,7 @@ const createBusinessMarkerElement = (biz, size = 56) => {
   circle.style.cssText =
     `width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;` +
     `border:3px solid #000;box-shadow:0 2px 8px rgba(0,0,0,0.45);` +
-    `background:linear-gradient(135deg,#6366f1,#ec4899);` +
+    `background:linear-gradient(135deg,var(--sq-grad-b),var(--sq-grad-a));` +
     `display:flex;align-items:center;justify-content:center;` +
     `font-size:1.4rem;box-sizing:border-box;`;
   if (biz.profile_picture_url) {
@@ -343,9 +350,9 @@ const createBusinessMarkerElement = (biz, size = 56) => {
   const badge = document.createElement("span");
   badge.style.cssText =
     `position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);` +
-    `background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;` +
+    `background:linear-gradient(135deg,var(--sq-success),var(--sq-success));color:var(--sq-on-accent);` +
     `font-size:0.66rem;font-weight:700;padding:2px 8px;border-radius:999px;` +
-    `white-space:nowrap;border:2px solid #0b0d12;box-shadow:0 1px 4px rgba(0,0,0,0.5);` +
+    `white-space:nowrap;border:2px solid var(--sq-bg);box-shadow:0 1px 4px rgba(0,0,0,0.5);` +
     `pointer-events:none;line-height:1.15;z-index:5;`;
   badge.textContent = "Open";
   wrap.appendChild(badge);
@@ -492,7 +499,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: MAP_STYLE,
+      style: mapStyleFor(getTheme()),
       center: toLngLat(computeCenter(null)), // Madrid hasta el primer fix GPS
       zoom: 13,
     });
@@ -520,8 +527,29 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       if (!isProgrammaticMoveRef.current) handleUserInteractRef.current();
     });
 
+    // Theme switch (phone setting or the Appearance switch) → swap the
+    // map style. Markers are DOM elements, so they survive setStyle.
+    let currentStyle = mapStyleFor(getTheme());
+    const onTheme = (e) => {
+      const next = mapStyleFor(e.detail && e.detail.theme);
+      if (next === currentStyle) return;
+      currentStyle = next;
+      map.setStyle(next);
+    };
+    window.addEventListener("sq:theme", onTheme);
+    // The dark style failing (network, removed upstream) → light map
+    // instead of a blank one. Only style-level errors, not tile hiccups.
+    map.on("error", (e) => {
+      const failedStyle = !map.isStyleLoaded() && currentStyle === MAP_STYLES.dark;
+      if (failedStyle && !(e && e.tile)) {
+        currentStyle = MAP_STYLES.light;
+        map.setStyle(MAP_STYLES.light);
+      }
+    });
+
     mapRef.current = map;
     return () => {
+      window.removeEventListener("sq:theme", onTheme);
       map.remove();
       mapRef.current = null;
       markersRef.current = [];
@@ -966,8 +994,8 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     const host = document.createElement("div");
     host.innerHTML =
       `<div style="width:18px;height:18px;border-radius:50%;` +
-      `background:#facc15;border:3px solid #0b0d12;` +
-      `box-shadow:0 0 14px rgba(250,204,21,0.8);"></div>`;
+      `background:var(--sq-gold);border:3px solid var(--sq-bg);` +
+      `box-shadow:0 0 14px rgba(var(--sq-gold-rgb), 0.8);"></div>`;
     previewMarkerRef.current = new maplibregl.Marker({
       element: host.firstElementChild,
       anchor: "center",

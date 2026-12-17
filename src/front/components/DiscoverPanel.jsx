@@ -28,8 +28,8 @@ import { announceTourAction, TOUR_ACTIONS } from "../services/tour";
 //     a sus friends. El evento externo se convierte en quest propio.
 //
 // Desktop: drawer lateral izquierdo. Móvil: full-screen bajo el navbar.
-// Styles mirror EventModal (same dark-mode tokens: #161922 / #262a36 /
-// #0f111a / #6366f1 / #adb5bd / #e9ecef).
+// Styles mirror EventModal (same dark-mode tokens: var(--sq-surface) / var(--sq-line) /
+// var(--sq-bg-2) / var(--sq-indigo) / var(--sq-text-2) / var(--sq-text)).
 // ════════════════════════════════════════════════════════════════
 
 const PANEL_CSS = `
@@ -39,13 +39,13 @@ const PANEL_CSS = `
   width: min(400px, calc(100vw - 24px));
   z-index: 1035;                      /* sobre el mapa, bajo modales (1050) */
   display: flex; flex-direction: column;
-  background: rgba(22, 25, 34, 0.97); /* matches EventModal #161922, frosted over the map */
-  border: 1px solid #262a36;
+  background: rgba(var(--sq-bg-rgb), 0.97); /* matches EventModal var(--sq-surface), frosted over the map */
+  border: 1px solid var(--sq-line);
   border-radius: 14px;                /* matches EventModal border-radius */
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
           backdrop-filter: blur(18px) saturate(160%);
-  color: #e9ecef;
+  color: var(--sq-text);
   overflow: hidden;
 }
 /* ── Mobile — full-screen bottom-sheet anchored to the viewport ──
@@ -99,24 +99,24 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
 .sq-discover-header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0.8rem 1rem 0.6rem;
-  border-bottom: 1px solid #262a36;
+  border-bottom: 1px solid var(--sq-line);
 }
 .sq-discover-title {
-  font-weight: 700; color: #fff; font-size: 1rem;
+  font-weight: 700; color: var(--sq-text-strong); font-size: 1rem;
   display: flex; align-items: center; gap: 0.45rem;
 }
 .sq-discover-close {
   background: transparent !important; border: none !important;
-  color: #adb5bd !important; padding: 0.15rem 0.35rem !important;
+  color: var(--sq-text-2) !important; padding: 0.15rem 0.35rem !important;
 }
-.sq-discover-close:hover { color: #fff !important; }
+.sq-discover-close:hover { color: var(--sq-text-strong) !important; }
 
 /* ── Filters ── */
-.sq-discover-filters { padding: 0.7rem 1rem 0.5rem; border-bottom: 1px solid #262a36; }
+.sq-discover-filters { padding: 0.7rem 1rem 0.5rem; border-bottom: 1px solid var(--sq-line); }
 
 /* Form labels — matches EventModal .form-label */
 .sq-discover-filters .form-label {
-  color: #adb5bd;
+  color: var(--sq-text-2);
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -125,20 +125,20 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
 /* Inputs / selects — matches EventModal */
 .sq-discover-filters .form-control,
 .sq-discover-filters .form-select {
-  background-color: #0f111a !important;
-  color: #e9ecef !important;
-  border-color: #2a2f42 !important;
+  background-color: var(--sq-bg-2) !important;
+  color: var(--sq-text) !important;
+  border-color: var(--sq-line) !important;
   font-size: 0.84rem;
   box-shadow: none;
 }
-.sq-discover-filters .form-control::placeholder { color: #6c757d; }
+.sq-discover-filters .form-control::placeholder { color: var(--sq-muted); }
 
 /* Mini-labels above the date-range / price inputs (so touch users can
    tell From / To / Price apart — native date inputs show no placeholder). */
 .sq-discover-field { display: flex; flex-direction: column; min-width: 0; }
 .sq-discover-minilabel {
   font-size: 0.62rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.04em; color: #8a93a5; margin-bottom: 0.15rem;
+  letter-spacing: 0.04em; color: var(--sq-text-2); margin-bottom: 0.15rem;
   padding-left: 0.1rem;
 }
 
@@ -148,8 +148,8 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
 }
 .sq-discover-mode button {
   flex: 1;
-  background: #0f111a !important; color: #adb5bd !important;
-  border: 1px solid #2a2f42 !important;
+  background: var(--sq-bg-2) !important; color: var(--sq-text-2) !important;
+  border: 1px solid var(--sq-line) !important;
   font-size: 0.78rem !important; font-weight: 600;
   padding: 0.3rem 0.4rem !important;
   border-radius: 8px !important;
@@ -157,13 +157,13 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
   transition: all 0.12s ease;
 }
 .sq-discover-mode button.active {
-  background: rgba(99, 102, 241, 0.18) !important;
-  border-color: #6366f1 !important; color: #fff !important;
+  background: rgba(var(--sq-indigo-rgb), 0.18) !important;
+  border-color: var(--sq-indigo) !important; color: var(--sq-text-strong) !important;
 }
 
 /* ── Search button — matches EventModal primary gradient ── */
 .sq-discover-search-btn {
-  background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
+  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong)) !important;
   border: none !important; font-weight: 600;
   font-size: 0.84rem !important;
 }
@@ -175,50 +175,50 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
 /* Events / Creators view toggle + creator cards (dark) */
 .sq-discover-view { display: flex; gap: 6px; margin-bottom: 0.6rem; }
 .sq-discover-view button {
-  flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid #262a36;
-  background: #0f111a; color: #adb5bd; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--sq-line);
+  background: var(--sq-bg-2); color: var(--sq-text-2); font-size: 0.82rem; font-weight: 600; cursor: pointer;
 }
-.sq-discover-view button.active { background: rgba(99,102,241,0.18); border-color: #6366f1; color: #fff; }
+.sq-discover-view button.active { background: rgba(var(--sq-indigo-rgb), 0.18); border-color: var(--sq-indigo); color: var(--sq-text-strong); }
 .sq-discover-creators-search .form-control {
-  background-color: #0f111a; color: #e9ecef; border-color: #2a2f42;
+  background-color: var(--sq-bg-2); color: var(--sq-text); border-color: var(--sq-line);
 }
-.sq-discover-creators-search .form-control::placeholder { color: #6c757d; }
+.sq-discover-creators-search .form-control::placeholder { color: var(--sq-muted); }
 .sq-creator-card {
   display: flex; align-items: center; gap: 0.6rem;
-  background: #161922; border: 1px solid #262a36; border-radius: 12px;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 12px;
   padding: 0.6rem 0.7rem; margin-bottom: 0.5rem; cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
-.sq-creator-card:hover { border-color: #3a3f55; background: #1a1e29; }
+.sq-creator-card:hover { border-color: var(--sq-line-2); background: var(--sq-surface); }
 .sq-creator-avatar, .sq-creator-avatar-fallback {
   width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-  border: 1px solid #262a36; background: #0f111a;
-  display: flex; align-items: center; justify-content: center; color: #6366f1;
+  border: 1px solid var(--sq-line); background: var(--sq-bg-2);
+  display: flex; align-items: center; justify-content: center; color: var(--sq-indigo);
 }
 .sq-creator-body { flex: 1; min-width: 0; }
-.sq-creator-title { color: #fff; font-weight: 600; font-size: 0.9rem; }
-.sq-creator-sub { color: #8a93a5; font-size: 0.78rem; }
+.sq-creator-title { color: var(--sq-text-strong); font-weight: 600; font-size: 0.9rem; }
+.sq-creator-sub { color: var(--sq-text-2); font-size: 0.78rem; }
 .sq-creator-kind {
   flex-shrink: 0; font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
-  color: #adb5bd; background: #0f111a; border: 1px solid #262a36;
+  color: var(--sq-text-2); background: var(--sq-bg-2); border: 1px solid var(--sq-line);
   border-radius: 999px; padding: 2px 8px;
 }
 
 /* ── Event card — matches EventModal panel/card surfaces ── */
 .sq-discover-card {
-  background: #161922; border: 1px solid #262a36; border-radius: 12px;
+  background: var(--sq-surface); border: 1px solid var(--sq-line); border-radius: 12px;
   margin-bottom: 0.6rem; overflow: hidden; cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
-.sq-discover-card:hover { transform: translateY(-2px); border-color: #6366f1; }
+.sq-discover-card:hover { transform: translateY(-2px); border-color: var(--sq-indigo); }
 .sq-discover-card img.cover { width: 100%; height: 110px; object-fit: cover; display: block; }
 .sq-discover-card-body { padding: 0.6rem 0.7rem 0.7rem; }
 .sq-discover-card-title {
-  font-weight: 700; color: #fff; font-size: 0.9rem; line-height: 1.25;
+  font-weight: 700; color: var(--sq-text-strong); font-size: 0.9rem; line-height: 1.25;
   margin-bottom: 0.25rem;
 }
 .sq-discover-meta {
-  color: #adb5bd; font-size: 0.75rem; display: flex; align-items: center;
+  color: var(--sq-text-2); font-size: 0.75rem; display: flex; align-items: center;
   gap: 0.3rem; margin-bottom: 0.15rem;
 }
 .sq-discover-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.4rem 0 0.55rem; }
@@ -231,18 +231,18 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
 
 /* ── Empty / error state ── */
 .sq-discover-empty {
-  color: #6c757d; font-style: italic; font-size: 0.85rem;
+  color: var(--sq-muted); font-style: italic; font-size: 0.85rem;
   text-align: center; padding: 1.8rem 1rem;
 }
 
 /* ── Load-more pill ── */
 .sq-discover-load-more {
   width: 100%;
-  background: transparent !important; color: #adb5bd !important;
-  border: 1px solid #262a36 !important; font-size: 0.78rem !important;
+  background: transparent !important; color: var(--sq-text-2) !important;
+  border: 1px solid var(--sq-line) !important; font-size: 0.78rem !important;
   border-radius: 999px !important;
 }
-.sq-discover-load-more:hover { color: #fff !important; border-color: #6366f1 !important; }
+.sq-discover-load-more:hover { color: var(--sq-text-strong) !important; border-color: var(--sq-indigo) !important; }
 `;
 
 const CATEGORIES = [
@@ -686,7 +686,7 @@ export const DiscoverPanel = ({
                   <div className="sq-creator-title text-truncate">{r.title}</div>
                   <div className="sq-creator-sub text-truncate">
                     {r.subtitle}
-                    {r.rating != null && (<> · <FiStar size={12} style={{ color: "#f5b301" }} /> {r.rating}</>)}
+                    {r.rating != null && (<> · <FiStar size={12} style={{ color: "var(--sq-gold)" }} /> {r.rating}</>)}
                   </div>
                 </div>
                 <span className="sq-creator-kind">
@@ -733,7 +733,7 @@ export const DiscoverPanel = ({
               <div className="sq-discover-badges">
                 {ev.category && <Badge bg="secondary">{ev.category}</Badge>}
                 {fmtPrice(ev) && <Badge bg="info" text="dark">{fmtPrice(ev)}</Badge>}
-                <Badge bg="dark" style={{ border: "1px solid #2a2f42" }}>
+                <Badge bg="dark" style={{ border: "1px solid var(--sq-line)" }}>
                   {ev.source}
                 </Badge>
               </div>

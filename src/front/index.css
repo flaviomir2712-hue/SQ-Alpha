@@ -52,14 +52,14 @@
    sistema. También cubre el caso de margin-collapse de páginas
    con padding-top en el wrapper. */
 html {
-	background: #0b0d12;
+	background: var(--sq-bg);
 }
 
 body {
 	margin: 0;
 	padding: 0;
-	background: #0b0d12;
-	color: #e9ecef;
+	background: var(--sq-bg);
+	color: var(--sq-text);
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 		"Helvetica Neue", Arial, sans-serif;
 	-webkit-font-smoothing: antialiased;
