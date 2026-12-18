@@ -32,21 +32,21 @@ import {
 const DEFAULT_VISIBLE = 5;
 
 import { useNotifications } from "../hooks/useNotifications.jsx";
-// Onboarding interactivo — señal "abrió las notificaciones".
+// Interactive onboarding — "opened the notifications" signal.
 import { announceTourAction, TOUR_ACTIONS } from "../services/tour";
 
 const API_URL = import.meta.env.VITE_BACKEND_URL;
 
-// Tanda 7D — la autenticación viaja en la cookie httpOnly + X-CSRF-TOKEN,
-// añadidos por el parche global de fetch (services/auth.js).
+// Batch 7D — authentication travels in the httpOnly cookie + X-CSRF-TOKEN,
+// added by the global fetch patch (services/auth.js).
 const authHeaders = () => ({
     "Content-Type": "application/json",
 });
 
-// Tanda 7H — Retry SOLO para GET y con tope (antes: bucle infinito para
-// cualquier método — un PUT de accept/RSVP reintentado podía ejecutar la
-// acción dos veces, y con el backend caído quedaban bucles zombi).
-// Devuelve null si la red falla — los callers chequean `res?.ok`.
+// Batch 7H — Retry ONLY for GET, and capped (before: an infinite loop for
+// any method — a retried accept/RSVP PUT could run the action twice,
+// and with the backend down there were zombie loops).
+// Returns null if the network fails — callers check `res?.ok`.
 const MAX_GET_RETRIES = 3;
 const fetchWithRetry = async (url, opts = {}) => {
     const method = (opts.method || "GET").toUpperCase();
@@ -136,15 +136,15 @@ const TYPE_META = {
         icon: <FiClock size={18} />,
         navigateTo: (p) => p.event_id ? `/map?event=${p.event_id}` : "/events",
     },
-    // Tanda 7B — Pregunta post-evento al creador: "¿pasó como previsto?".
-    // Sin respuesta → botones Yes/No. Con payload.response ("yes"/"no")
-    // la fila se queda mostrando el resultado, igual que friend_request.
+    // Batch 7B — Post-event question to the creator: "did it happen as planned?".
+    // No answer → Yes/No buttons. With payload.response ("yes"/"no") the
+    // row keeps showing the result, just like friend_request.
     event_confirmation: {
         avatarClass: "confirm",
         icon: <FiHelpCircle size={18} />,
         navigateTo: () => "/events",
     },
-    // Phase 5b — invitación a un equipo: click → página de aceptar.
+    // Phase 5b — team invitation: click → the accept page.
     team_invite: {
         avatarClass: "friend",
         icon: <FiUser size={18} />,
@@ -198,16 +198,16 @@ const BELL_CSS = `
   padding: 0;
 }
 
-/* ── FIX bug #2 — Dropdown de notificaciones desborda izquierda ──
-   Con <Dropdown align="end"> Bootstrap+Popper alinean el menú a
-   la derecha del TOGGLE (la campana). Como la campana está en
-   mitad de la navbar y el menú mide 360px, en móvil se extiende
-   por la izquierda y se sale del viewport.
-   Fix móvil (<576px): forzar position:fixed con left/right 8px,
-   asi el menú queda anclado al viewport, no a la campana.
-   - transform:none anula el translate3d() de Popper.
-   - inset usa shorthand: top/right/bottom/left.
-   - max-width:none anula los 360px fijos para que se adapte.
+/* ── FIX bug #2 — Notifications dropdown overflows to the left ──
+   With <Dropdown align="end"> Bootstrap+Popper align the menu to
+   the right edge of the TOGGLE (the bell). Since the bell sits in
+   the middle of the navbar and the menu is 360px wide, on mobile
+   it extends to the left and leaves the viewport.
+   Mobile fix (<576px): force position:fixed with left/right 8px,
+   so the menu is anchored to the viewport, not to the bell.
+   - transform:none cancels Popper's translate3d().
+   - inset uses the shorthand: top/right/bottom/left.
+   - max-width:none cancels the fixed 360px so it adapts.
    ───────────────────────────────────────────────────────────── */
 @media (max-width: 575.98px) {
   .sq-bell-menu {
@@ -219,7 +219,7 @@ const BELL_CSS = `
     max-width: none !important;
     transform: none !important;
     margin: 0 !important;
-    /* Aseguramos que se pinta sobre el resto del contenido */
+    /* Make sure it paints over the rest of the content */
     z-index: 1050;
   }
 }
@@ -353,20 +353,20 @@ const BELL_CSS = `
 // Keep the copy short; the bell row is narrow.
 // =====================================================
 
-// Fallback chain para mostrar el "actor" de la notificación.
-// Las notificaciones nuevas que crea el backend siempre incluyen
-// `*_username`. PERO las notificaciones VIEJAS (creadas antes de
-// la migración email→username) tienen `*_email` en el payload.
-// Cuando el frontend solo lee `*_username`, esas notificaciones
-// caen al fallback genérico "Someone" — lo que el usuario reporta.
+// Fallback chain to show the notification's "actor".
+// New notifications created by the backend always include
+// `*_username`. BUT OLD notifications (created before the
+// email→username migration) have `*_email` in the payload.
+// When the frontend only reads `*_username`, those notifications
+// fall to the generic "Someone" fallback — which is what users reported.
 //
-// Solución sin tocar backend: extraer la parte LOCAL del email
-// (antes del "@") como puente. Es mucho menos sensible que el
-// email completo (no revela el dominio) y suele coincidir con el
-// username que la persona eligió.
+// Fix without touching the backend: take the LOCAL part of the email
+// (before the "@") as a bridge. It's much less sensitive than the
+// full email (it doesn't reveal the domain) and usually matches the
+// username the person chose.
 //
-// Ideal: backend hace una migración para rellenar `*_username`
-// en payloads existentes. Mientras, este fallback resuelve el UX.
+// Ideally the backend would run a migration to fill `*_username`
+// in existing payloads. Until then, this fallback fixes the UX.
 const localPartOf = (emailLike) => {
     if (!emailLike || typeof emailLike !== "string") return null;
     const at = emailLike.indexOf("@");
@@ -382,12 +382,12 @@ const resolveActor = (...candidates) => {
 
 const renderMessage = (n) => {
     const p = n.payload || {};
-    // Sender (quien dispara la notificación)
+    // Sender (whoever triggers the notification)
     const from =
         resolveActor(
             p.from_username,
             p.sender_username,
-            // Bridge para payloads legacy:
+            // Bridge for legacy payloads:
             localPartOf(p.from_email),
             localPartOf(p.sender_email),
         ) || "A user";
@@ -399,7 +399,7 @@ const renderMessage = (n) => {
         resolveActor(
             p.suggested_username,
             p.responder_username,
-            // Bridge para payloads legacy:
+            // Bridge for legacy payloads:
             localPartOf(p.suggested_user_email),
             localPartOf(p.responder_email),
         ) || "another user";
@@ -508,7 +508,7 @@ const renderMessage = (n) => {
         }
 
         case "event_confirmation": {
-            // Tanda 7B — backend stamps payload.response ("yes"/"no") once
+            // Batch 7B — backend stamps payload.response ("yes"/"no") once
             // the creator answers; the row then shows the outcome instead
             // of the question (same pattern as friend_request.status).
             const r = p.response;
@@ -569,11 +569,11 @@ export const NotificationBell = () => {
     // doesn't get reset every time useNotifications refetches.
     const [showAll, setShowAll] = useState(false);
 
-    // Set de notif-ids actualmente en proceso. Evita que un usuario
-    // que pulsa rápido un botón de RSVP (going/maybe/not_going) o
-    // de aceptar/refusar request mande N requests al backend antes
-    // de que llegue la primera respuesta. Es un ref (no state)
-    // porque no necesitamos re-render — solo bloquear duplicados.
+    // Set of notification ids currently being processed. Stops a user
+    // who taps an RSVP button (going/maybe/not_going) or an
+    // accept/refuse-request button quickly from sending N requests to
+    // the backend before the first response arrives. It's a ref (not
+    // state) because we don't need a re-render — only to block duplicates.
     const inFlightRef = useRef(new Set());
     const guardInFlight = async (notifId, fn) => {
         if (inFlightRef.current.has(notifId)) return; // ya en proceso
@@ -649,8 +649,8 @@ export const NotificationBell = () => {
     };
 
     // ----- event_confirmation (creator answers "did it happen?") -----
-    // Tanda 7B — guardInFlight evita doble click; el backend estampa
-    // payload.response y marca leída, así el refetch muestra el resultado.
+    // Batch 7B — guardInFlight prevents double clicks; the backend stamps
+    // payload.response and marks it read, so the refetch shows the result.
     const confirmEvent = (n, happened) =>
         guardInFlight(`conf-${n.id}`, async () => {
             const eid = (n.payload || {}).event_id;
@@ -680,7 +680,7 @@ export const NotificationBell = () => {
             <Dropdown
                 align="end"
                 onToggle={(isOpen) => {
-                    // Onboarding: abrir la campana cumple el paso de notificaciones.
+                    // Onboarding: opening the bell completes the notifications step.
                     if (isOpen) announceTourAction(TOUR_ACTIONS.NOTIFICATIONS_OPEN);
                 }}
             >
@@ -731,8 +731,8 @@ export const NotificationBell = () => {
                             const isFriendReq  = n.type === "friend_request" && !friendReqStatus;
                             const isEventInv   = n.type === "event_invite" || n.type === "event_public";
                             const isSuggestion = n.type === "invite_suggestion";
-                            // Tanda 7B — pregunta de confirmación aún sin
-                            // responder (payload.response ausente).
+                            // Batch 7B — confirmation question not yet
+                            // answered (payload.response missing).
                             const isConfirmation =
                                 n.type === "event_confirmation" && !(n.payload || {}).response;
 

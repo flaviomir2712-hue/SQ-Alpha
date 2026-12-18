@@ -13,12 +13,12 @@ import {
 } from "react-icons/fi";
 
 // =============================================================
-// CompanyEventCard — una tarjeta de evento dentro del hub de empresas
-// (Phase 5a). Muestra los datos enriquecidos de GET /api/manage/events:
-// foto, título, precio, conteo "at your place" (at_place_count), nota
-// privada de equipo (team_note, editable inline) y nº de reseñas
-// (reviews_count). Click en la card → abre el EventModal (vía onOpen).
-// Estilo coherente con EventsList (.event-card, tema oscuro de SideQuest).
+// CompanyEventCard — an event card inside the companies hub
+// (Phase 5a). Shows the enriched data from GET /api/manage/events:
+// photo, title, price, "at your place" count (at_place_count), private
+// team note (team_note, editable inline) and number of reviews
+// (reviews_count). Click on the card → opens EventModal (via onOpen).
+// Styled like EventsList (.event-card, SideQuest theme).
 // =============================================================
 
 const API = import.meta.env.VITE_BACKEND_URL;

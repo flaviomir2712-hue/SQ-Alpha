@@ -1,32 +1,32 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Container, Spinner, Alert } from "react-bootstrap";
-// Tanda 7G2 — Migración Leaflet → MapLibre GL.
+// Batch 7G2 — Migration from Leaflet to MapLibre GL.
 //
-// ¿Por qué? Los tiles de OpenStreetMap que usaba Leaflet son IMÁGENES
-// ya renderizadas: al rotar el mapa, los nombres de calles giraban con
-// él como una foto. MapLibre usa tiles VECTORIALES: las etiquetas son
-// texto que el renderizador mantiene siempre horizontal mientras giras
-// o inclinas — la rotación "como Google Maps" de verdad:
-//   - dos dedos en móvil/tablet → rota e inclina
-//   - click derecho + arrastrar (o Ctrl + arrastrar) en desktop → rota
-//   - brújula del control de navegación → click → norte arriba
+// Why? The OpenStreetMap tiles Leaflet used are pre-rendered IMAGES:
+// when the map rotated, street names rotated with it like a photo.
+// MapLibre uses VECTOR tiles: labels are text the renderer keeps
+// horizontal while you rotate or tilt — real "Google Maps style" rotation:
+//   - two fingers on phone/tablet → rotate and tilt
+//   - right click + drag (or Ctrl + drag) on desktop → rotate
+//   - the navigation control's compass → click → north up
 //
-// Tiles: OpenFreeMap (https://openfreemap.org) — gratuito, sin API key,
-// estilo "liberty" (aspecto OSM clásico, coherente con el mapa anterior).
+// Tiles: OpenFreeMap (https://openfreemap.org) — free, no API key.
+// "liberty" style in the light theme (classic OSM look) and "dark" in
+// the dark theme; see MAP_STYLES below.
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { FiCompass, FiChevronLeft, FiChevronRight, FiGlobe, FiUsers, FiBriefcase } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiGlobe, FiUsers, FiBriefcase } from "react-icons/fi";
 
 import useGlobalReducer from "../hooks/useGlobalReducer";
 import { createMarkerAvatarElement } from "./MarkerAvatar";
 import { EventModal } from "./EventModal";
-// Tanda 7X — panel Discover (eventos del mundo) desplegable sobre el mapa.
+// Batch 7X — Discover panel (events around the world) that slides over the map.
 import { DiscoverPanel } from "./DiscoverPanel";
-// Tanda 7F2 — el mapa se refresca en tiempo real: ping "event:changed"
-// del socket (cambios de cualquier usuario afectado) + evento DOM local
-// (cambios hechos en este navegador desde modales fuera del mapa).
+// Batch 7F2 — the map refreshes in real time: the socket's "event:changed"
+// ping (changes by any affected user) + a local DOM event (changes made
+// in this browser from modals outside the map).
 import { getSocket, EVENTS_CHANGED_EVENT } from "../services/socket";
 import "./mapview.css";
 import { getTheme } from "../services/theme";
@@ -44,29 +44,29 @@ const mapStyleFor = (theme) => MAP_STYLES[theme] || MAP_STYLES.light;
 // top of the rendered tree. Everything else about the marker is inline
 // inside createMarkerAvatarElement to avoid cascade fights.
 //
-// COMPORTAMIENTO POR DISPOSITIVO:
-//   Desktop (hover disponible):
-//     - hover sobre marker → tooltip visible
-//     - click sobre marker → abre modal directo
-//   Touch (móvil/tablet — sin hover):
-//     - el :hover CSS no se aplica (lo silenciamos abajo)
-//     - 1er tap sobre marker → JS añade .peeked al wrapper → tooltip
-//       visible (mismo efecto que hover en desktop)
-//     - 2º tap sobre el MISMO marker → abre modal de detalle
-//     - tap en mapa → quita .peeked (reset peek)
+// BEHAVIOUR BY DEVICE:
+//   Desktop (hover available):
+//     - hover over a marker → tooltip visible
+//     - click on a marker → opens the modal directly
+//   Touch (phone/tablet — no hover):
+//     - CSS :hover doesn't apply (we silence it below)
+//     - 1st tap on a marker → JS adds .peeked to the wrapper → tooltip
+//       visible (same effect as hover on desktop)
+//     - 2nd tap on the SAME marker → opens the detail modal
+//     - tap on the map → removes .peeked (peek reset)
 //
-// La clase `.peeked` la añade/quita Mapview vía useEffect cuando
-// cambia el estado `peekedMarkerId`. Se busca el wrapper por
-// data-event-id (inyectado por createMarkerAvatarElement).
+// Mapview adds/removes the `.peeked` class via useEffect when the
+// `peekedMarkerId` state changes. The wrapper is found by
+// data-event-id (injected by createMarkerAvatarElement).
 const MARKER_HOVER_CSS = `
 .sq-marker-wrapper:hover .sq-marker-tip-floater {
   opacity: 1 !important;
   transform: translateX(-50%) translateY(-2px) !important;
 }
 @media (hover: none) {
-  /* En táctil silenciamos el :hover (Safari/iOS lo dispara
-     fantasmagóricamente tras el tap) y dejamos que el JS gestione
-     la visibilidad vía .peeked, que es estable y predecible. */
+  /* On touch we silence :hover (Safari/iOS fires it ghost-like
+     after a tap) and let JS handle visibility via .peeked, which
+     is stable and predictable. */
   .sq-marker-wrapper:hover .sq-marker-tip-floater { opacity: 0 !important; }
   .sq-marker-wrapper.peeked .sq-marker-tip-floater {
     opacity: 1 !important;
@@ -74,15 +74,15 @@ const MARKER_HOVER_CSS = `
   }
 }
 
-/* Tanda 7X — botón flotante que despliega el panel Discover. Mismo
-   lenguaje glassmorphism que la pill nav.
-   Tanda 7X7 — FIX UX (móvil): antes era position:absolute (anclado al
-   contenedor del mapa); al abrir un modal de Bootstrap ese anclaje se
-   volvía frágil y el botón saltaba arriba, sobre el navbar. Ahora es
-   position:fixed anclado al VIEWPORT (siempre justo debajo del navbar,
-   top 68px = 56 navbar + 12), z-index por DEBAJO del navbar (1030) y
-   del backdrop de modales (1040), y se oculta mientras hay un modal
-   abierto — igual que la pill de abajo. */
+/* Batch 7X — floating button that opens the Discover panel. Same
+   glassmorphism language as the pill nav.
+   Batch 7X7 — UX FIX (mobile): it used to be position:absolute (anchored
+   to the map container); when a Bootstrap modal opened, that anchoring
+   became fragile and the button jumped up, over the navbar. It's now
+   position:fixed anchored to the VIEWPORT (always just below the navbar,
+   top 68px = 56 navbar + 12), z-index BELOW the navbar (1030) and the
+   modal backdrop (1040), and it hides while a modal is open — just like
+   the pill at the bottom. */
 .sq-discover-fab {
   position: fixed;
   top: 68px; left: 12px;
@@ -101,24 +101,24 @@ const MARKER_HOVER_CSS = `
 }
 .sq-discover-fab:hover { border-color: var(--sq-indigo); color: var(--sq-text-strong); }
 .sq-discover-fab:active { transform: scale(0.96); }
-/* Fuera mientras hay un modal abierto (mismo criterio que .sq-bottom-nav). */
+/* Hidden while a modal is open (same rule as .sq-bottom-nav). */
 body.modal-open .sq-discover-fab { display: none; }
 
-/* Tanda 7X7 — Controles de MapLibre (zoom +/− y brújula "volver al
-   norte"): mismo tratamiento que el FAB. Antes estaban anclados a la
-   esquina del mapa (position:absolute) y quedaban TAPADOS por el navbar
-   / saltaban en móvil. Ahora position:fixed al VIEWPORT, top 68px (=56
-   navbar + 12) para que queden justo debajo del navbar como el FAB,
-   right 12px, z-index por debajo del navbar (1030) y del backdrop de
-   modales (1040). El selector va scopeado bajo .sq-map-wrapper para
-   ganar especificidad sobre la regla por defecto de MapLibre. */
+/* Batch 7X7 — MapLibre controls (zoom +/− and the "back to north"
+   compass): same treatment as the FAB. They used to be anchored to the
+   map's corner (position:absolute) and got COVERED by the navbar /
+   jumped around on mobile. Now position:fixed to the VIEWPORT, top 68px
+   (= 56 navbar + 12) so they sit just below the navbar like the FAB,
+   right 12px, z-index below the navbar (1030) and the modal backdrop
+   (1040). The selector is scoped under .sq-map-wrapper to win
+   specificity over MapLibre's default rule. */
 .sq-map-wrapper .maplibregl-ctrl-top-right {
   position: fixed;
   top: calc(68px + env(safe-area-inset-top, 0px));
   right: 12px;
   z-index: 1020;
 }
-/* Fuera mientras hay un modal abierto (igual que el FAB y la pill). */
+/* Hidden while a modal is open (same as the FAB and the pill). */
 body.modal-open .maplibregl-ctrl-top-right { display: none; }
 
 /* #2 — Event skipper: sits just under the Discover pill. ‹ mode › lets you
@@ -150,22 +150,19 @@ body.modal-open .maplibregl-ctrl-top-right { display: none; }
   padding: 0 6px;
 }
 .sq-skip-mode:hover { filter: brightness(1.08); }
-.sq-skip-count {
-  font-size: 0.6rem; color: var(--sq-text-2); padding: 0 4px; min-width: 30px; text-align: center;
-}
 body.modal-open .sq-event-skipper { display: none; }
 `;
 
-// Detecta si el dispositivo NO tiene capacidad de hover (móvil/tablet).
+// Detects whether the device has NO hover capability (phone/tablet).
 const isTouchDevice = () =>
   typeof window !== "undefined" &&
   typeof window.matchMedia === "function" &&
   window.matchMedia("(hover: none)").matches;
 
-// Tanda 7X4 — forward-geocode ligero (Nominatim, mismo proveedor que
-// EventModal/DiscoverPanel) para las cards de Discover SIN coordenadas
-// (HasData/Google Events). Con caché en memoria: clicar la misma card
-// varias veces no repega a Nominatim.
+// Batch 7X4 — lightweight forward geocoding (Nominatim, same provider as
+// EventModal/DiscoverPanel) for Discover cards WITHOUT coordinates
+// (HasData/Google Events). With an in-memory cache: clicking the same card
+// several times doesn't hit Nominatim again.
 const _geocodeCache = {};
 const geocodeAddress = async (query) => {
   const key = query.trim().toLowerCase();
@@ -187,9 +184,9 @@ const geocodeAddress = async (query) => {
   }
 };
 
-// Selectores que indican que hay un overlay de Bootstrap abierto.
-// Usado para suprimir el map-click cuando el usuario hace clic en el
-// mapa para cerrar uno de estos overlays.
+// Selectors that mean a Bootstrap overlay is open.
+// Used to suppress the map click when the user clicks the map to
+// close one of these overlays.
 const OVERLAY_OPEN_SELECTOR =
   ".modal.show, .dropdown-menu.show, .offcanvas.show";
 const hasOpenOverlay = () =>
@@ -197,9 +194,9 @@ const hasOpenOverlay = () =>
   (document.body.classList.contains("modal-open") ||
     !!document.querySelector(OVERLAY_OPEN_SELECTOR));
 
-// Estado interno en [lat, lng] (igual que la era Leaflet y que la API
-// de geolocalización). MapLibre trabaja en [lng, lat] — se convierte
-// SOLO en la frontera con maplibre via toLngLat.
+// Internal state in [lat, lng] (same as in the Leaflet era and the
+// geolocation API). MapLibre works in [lng, lat] — converted ONLY at
+// the boundary with maplibre, via toLngLat.
 const MADRID = [40.4168, -3.7038];
 const computeCenter = (userCenter) => userCenter || MADRID;
 const toLngLat = ([lat, lng]) => [lng, lat];
@@ -234,11 +231,11 @@ const formatTooltip = (event) => {
   return [title, when, time].filter(Boolean).join(" · ");
 };
 
-// Blue "you are here" dot with a soft pulsing ring — mismo HTML que la
-// versión Leaflet, ahora como elemento DOM para maplibregl.Marker.
-// OJO: sin `position` inline en el div exterior — MapLibre le aplica
-// .maplibregl-marker { position: absolute } y un position inline lo
-// pisaría, desanclando el dot de su lat/lng (ver MarkerAvatar.jsx).
+// Blue "you are here" dot with a soft pulsing ring — same HTML as the
+// Leaflet version, now as a DOM element for maplibregl.Marker.
+// NOTE: no inline `position` on the outer div — MapLibre applies
+// .maplibregl-marker { position: absolute } and an inline position would
+// override it, unanchoring the dot from its lat/lng (see MarkerAvatar.jsx).
 const createUserDotElement = () => {
   const host = document.createElement("div");
   host.innerHTML =
@@ -376,21 +373,21 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [activeEventId, setActiveEventId] = useState(null);
   const [prefillCoords, setPrefillCoords] = useState(null);
-  // Tanda 7X — datos del evento externo elegido en Discover con los que
-  // pre-rellenar el EventModal (título, resumen, fecha, hora, dirección…).
+  // Batch 7X — data of the external event picked in Discover, used to
+  // prefill EventModal (title, summary, date, time, address…).
   const [prefillEvent, setPrefillEvent] = useState(null);
   const [showDiscover, setShowDiscover] = useState(false);
-  // Marcador ámbar temporal del resultado de Discover en preview.
+  // Temporary amber marker for the Discover result being previewed.
   const previewMarkerRef = useRef(null);
 
   // ── UX two-tap (touch devices) ─────────────────────────────
   const [peekedMarkerId, setPeekedMarkerId] = useState(null);
 
-  // ── Suppress map-click cuando había overlay abierto ───────
+  // ── Suppress the map click when an overlay was open ───────
   const overlayWasOpenRef = useRef(false);
 
-  // MapLibre se gestiona imperativamente: el mapa, el dot del usuario
-  // y los markers viven en refs; React solo decide QUÉ markers existen.
+  // MapLibre is managed imperatively: the map, the user's dot and the
+  // markers live in refs; React only decides WHICH markers exist.
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -419,10 +416,10 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
   const pendingFocusIdRef = useRef(null);
   const [forceShowEventId, setForceShowEventId] = useState(null);
 
-  // Los handlers de click del mapa/markers se registran UNA vez sobre
-  // el mapa imperativo, pero cierran sobre estado de React que cambia:
-  // refs siempre actualizadas al último render (patrón estándar para
-  // integrar librerías imperativas).
+  // The map/marker click handlers are registered ONCE on the imperative
+  // map, but they close over React state that changes: refs are always
+  // updated to the latest render (the standard pattern for integrating
+  // imperative libraries).
   const handleMapClickRef = useRef(() => {});
   const handleMarkerClickRef = useRef(() => {});
   const handleUserInteractRef = useRef(() => {});
@@ -437,8 +434,8 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
   const currentUser = JSON.parse(localStorage.getItem("user") || "null");
   const myId = currentUser?.id ?? null;
 
-  // Tanda 7H — flag de vida del componente para cancelar los reintentos
-  // de fetchEvents al desmontar, + tope de reintentos.
+  // Batch 7H — component-alive flag to cancel fetchEvents retries on
+  // unmount, + a retry cap.
   const MAX_FETCH_RETRIES = 4;
   const aliveRef = useRef(true);
   useEffect(() => {
@@ -456,15 +453,15 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     setLoading(true);
     setError(null);
 
-    // Tanda 7H — retry con TOPE y cancelable (antes: for(;;) infinito
-    // sin flag de desmontaje — con el backend caído seguía reintentando
-    // y haciendo setState sobre un componente muerto para siempre).
+    // Batch 7H — retry with a CAP and cancellable (before: an infinite
+    // for(;;) with no unmount flag — with the backend down it kept retrying
+    // and calling setState on a dead component forever).
     let delay = 400;
     for (let attempt = 0; attempt <= MAX_FETCH_RETRIES; attempt++) {
       if (!aliveRef.current) return; // desmontado → abandonar en silencio
       try {
-        // Tanda 7D — la autenticación viaja en la cookie httpOnly que
-        // añade el parche global de fetch (services/auth.js).
+        // Batch 7D — authentication travels in the httpOnly cookie added
+        // by the global fetch patch (services/auth.js).
         const res = await fetch(`${apiUrl}/api/events`);
         if (!aliveRef.current) return;
         if (!res.ok) {
@@ -485,34 +482,34 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
         delay = Math.min(delay * 2, 4000);
       }
     }
-    // Reintentos agotados: NO se vacía nada — los markers que ya estaban
-    // siguen en pantalla; el socket o el próximo aviso reintentarán.
+    // Retries exhausted: nothing is cleared — the markers already on
+    // screen stay; the socket or the next ping will retry.
     if (aliveRef.current) {
       setLoading(false);
       setError("Could not reach the server — showing the last loaded events.");
     }
   };
 
-  // ── EFFECT: crear el mapa UNA vez ──────────────────────────
+  // ── EFFECT: create the map ONCE ────────────────────────────
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: mapStyleFor(getTheme()),
-      center: toLngLat(computeCenter(null)), // Madrid hasta el primer fix GPS
+      center: toLngLat(computeCenter(null)), // Madrid until the first GPS fix
       zoom: 13,
     });
 
-    // Zoom +/- , brújula (click → norte arriba) y pitch. La brújula
-    // también sirve de indicador de rotación, como en Google Maps.
+    // Zoom +/-, compass (click → north up) and pitch. The compass
+    // also works as a rotation indicator, like in Google Maps.
     map.addControl(
       new maplibregl.NavigationControl({ visualizePitch: true }),
       "top-right"
     );
 
-    // Click en el mapa (los clicks sobre markers NO llegan aquí: los
-    // markers son elementos DOM superpuestos al canvas).
+    // Click on the map (clicks on markers do NOT reach here: markers
+    // are DOM elements layered over the canvas).
     map.on("click", (e) => {
       handleMapClickRef.current({
         latitude: e.lngLat.lat,
@@ -520,8 +517,8 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       });
     });
 
-    // Interacción manual → desactiva el follow del GPS. Rotar/inclinar
-    // NO desactiva el follow (no cambia el centro).
+    // Manual interaction → turns off GPS follow. Rotating/tilting
+    // does NOT turn off follow (it doesn't change the centre).
     map.on("dragstart", () => handleUserInteractRef.current());
     map.on("zoomstart", () => {
       if (!isProgrammaticMoveRef.current) handleUserInteractRef.current();
@@ -659,13 +656,13 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenterMapNonce]);
 
-  // ── EFFECT (Tanda 7F2): refresco en tiempo real de los eventos ──
-  // 1. "event:changed" (socket): el backend lo emite a la audiencia del
-  //    evento (creador, participantes, invitados, amigos si es público)
-  //    al crear/editar/borrar/responder/confirmar → refetch inmediato.
-  // 2. EVENTS_CHANGED_EVENT (window): disparado por modales locales que
-  //    no viven en el mapa (el "+" del pill nav) → el evento recién
-  //    creado aparece al instante aunque el socket esté caído.
+  // ── EFFECT (Batch 7F2): real-time refresh of the events ──
+  // 1. "event:changed" (socket): the backend emits it to the event's
+  //    audience (creator, participants, invitees, friends if public)
+  //    on create/edit/delete/respond/confirm → immediate refetch.
+  // 2. EVENTS_CHANGED_EVENT (window): fired by local modals that don't
+  //    live on the map (the pill nav's "+") → the newly created event
+  //    shows up instantly even if the socket is down.
   useEffect(() => {
     const refresh = () => fetchEvents();
 
@@ -707,10 +704,10 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     forceShowEventId,
   ]);
 
-  // ── EFFECT: sincronizar markers de eventos ─────────────────
-  // Reconstrucción completa en cada cambio de visibleEvents: son
-  // elementos DOM baratos (decenas, no miles) y así el contenido
-  // (going count, tooltip, foto) nunca queda desactualizado.
+  // ── EFFECT: sync the event markers ─────────────────────────
+  // Full rebuild on every change of visibleEvents: they're cheap DOM
+  // elements (dozens, not thousands), and this way the content
+  // (going count, tooltip, photo) is never stale.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -725,8 +722,8 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
         event.going_count || 0,
         formatTooltip(event)
       );
-      // stopPropagation: que el tap en un marker jamás dispare también
-      // el click del mapa (que abriría el modal de crear evento).
+      // stopPropagation: a tap on a marker must never also fire the
+      // map click (which would open the create-event modal).
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         handleMarkerClickRef.current(event);
@@ -847,7 +844,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
 
   handleUserInteractRef.current = handleUserInteract;
 
-  // ── EFFECT: capturar si había overlay abierto al mousedown ──
+  // ── EFFECT: record whether an overlay was open on mousedown ──
   useEffect(() => {
     const capture = () => {
       overlayWasOpenRef.current = hasOpenOverlay();
@@ -870,7 +867,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       );
       if (el) el.classList.add("peeked");
     }
-  }, [peekedMarkerId, visibleEvents]); // visibleEvents → re-aplica si los markers se re-pintan
+  }, [peekedMarkerId, visibleEvents]); // visibleEvents → re-apply if the markers are repainted
 
   const recenterOnUser = () => {
     if (!mapRef.current) return;
@@ -878,8 +875,8 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     isProgrammaticMoveRef.current = true;
     setFollowUser(true);
 
-    // 1) Feedback inmediato con el fix cacheado (si lo hay). De paso
-    //    devolvemos el norte arriba (bearing 0) — gesto Google Maps.
+    // 1) Immediate feedback with the cached fix (if any). While we're
+    //    at it we turn north back up (bearing 0) — a Google Maps gesture.
     if (userCenter) {
       mapRef.current.flyTo({
         center: toLngLat(userCenter),
@@ -890,9 +887,9 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       });
     }
 
-    // 2) Refresco en segundo plano con maximumAge:0 — watchPosition se
-    //    puede quedar congelado en móvil (pantalla dormida, pestaña en
-    //    background); un getCurrentPosition fuerza lectura fresca.
+    // 2) Background refresh with maximumAge:0 — watchPosition can
+    //    freeze on mobile (screen asleep, tab in background); a
+    //    getCurrentPosition forces a fresh reading.
     if (!navigator.geolocation) {
       setTimeout(() => { isProgrammaticMoveRef.current = false; }, 900);
       return;
@@ -931,13 +928,13 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
   };
 
   const handleMapClick = (coords) => {
-    // ── SUPPRESS: si había un overlay abierto al iniciar el tap,
-    //   este click se usa SOLO para cerrarlo.
+    // ── SUPPRESS: if an overlay was open when the tap started,
+    //   this click is used ONLY to close it.
     if (overlayWasOpenRef.current) {
       overlayWasOpenRef.current = false;
       return;
     }
-    // También limpiamos cualquier marker "peeked".
+    // We also clear any "peeked" marker.
     if (peekedMarkerId != null) setPeekedMarkerId(null);
 
     setActiveEventId(null);
@@ -954,9 +951,9 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       if (!alreadyPeeked) {
         setPeekedMarkerId(event.id);
         onMarkerClick && onMarkerClick(event);
-        return;  // ← no abrimos modal todavía
+        return;  // ← don't open the modal yet
       }
-      // 2º tap: limpiamos el peek y caemos al flujo normal.
+      // 2nd tap: clear the peek and fall through to the normal flow.
       setPeekedMarkerId(null);
     }
 
@@ -974,7 +971,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     setPrefillEvent(null);
   };
 
-  // ── Tanda 7X — Discover ────────────────────────────────────
+  // ── Batch 7X — Discover ────────────────────────────────────
   const clearPreviewMarker = () => {
     if (previewMarkerRef.current) {
       previewMarkerRef.current.remove();
@@ -982,7 +979,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     }
   };
 
-  // flyTo + marcador ámbar temporal en unas coordenadas dadas.
+  // flyTo + temporary amber marker at the given coordinates.
   const placePreviewAt = (lat, lng) => {
     if (!mapRef.current) return;
     setFollowUser(false);
@@ -1002,10 +999,10 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     }).setLngLat([lng, lat]).addTo(mapRef.current);
   };
 
-  // Click en una card del panel → flyTo + marcador ámbar temporal.
-  // Tanda 7X4 — si el evento trae coordenadas (Ticketmaster/PredictHQ)
-  // las usamos directas; si NO (HasData/Google Events), geocodificamos
-  // su dirección al vuelo para que la card también ponga el marcador.
+  // Click on a panel card → flyTo + temporary amber marker.
+  // Batch 7X4 — if the event has coordinates (Ticketmaster/PredictHQ)
+  // we use them directly; if NOT (HasData/Google Events), we geocode
+  // its address on the fly so the card also places the marker.
   const handleDiscoverPreview = async (ev) => {
     if (!mapRef.current) return;
     if (ev?.latitude != null && ev?.longitude != null) {
@@ -1013,7 +1010,7 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
       return;
     }
     const query = (ev?.location || ev?.venue_name || "").trim();
-    if (query.length < 3) return; // sin dirección usable, no hay marcador
+    if (query.length < 3) return; // no usable address, no marker
     const hit = await geocodeAddress(query);
     if (hit) placePreviewAt(hit.lat, hit.lng);
   };
@@ -1023,16 +1020,16 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     clearPreviewMarker();
   };
 
-  // "+ SideQuest" en una card → el evento externo se convierte en el
-  // borrador de un quest propio: mismo EventModal de siempre, todo
-  // editable, con invitación a friends incluida.
+  // "+ SideQuest" on a card → the external event becomes the draft of
+  // your own quest: the usual EventModal, everything editable, with
+  // friend invitations included.
   const handleCreateFromDiscover = (ev) => {
-    // Tanda 7X2 — el venue va a los DETALLES, no al campo dirección:
-    // "Estadio X — Calle Y, Madrid" rompía el forward-geocode del
-    // EventModal (Nominatim no entiende el "—" ni el nombre del recinto
-    // y mandaba el pin al mar). El campo location lleva SOLO la
-    // dirección geocodificable; si el proveedor no la dio, el nombre
-    // del venue como mejor aproximación.
+    // Batch 7X2 — the venue goes into the DETAILS, not the address field:
+    // "Stadium X — Street Y, Madrid" broke EventModal's forward geocoding
+    // (Nominatim doesn't understand the "—" or the venue name and sent the
+    // pin into the sea). The location field carries ONLY the geocodable
+    // address; if the provider didn't give one, the venue name as the
+    // best approximation.
     const details = [
       ev.venue_name ? `Venue: ${ev.venue_name}` : null,
       ev.description,
@@ -1058,11 +1055,11 @@ export const Mapview = ({ onMapClick, onMarkerClick, onSaved }) => {
     setModalOpen(true);
   };
 
-  // En móvil, Discover es una página (/discover): al tocar "+ SideQuest"
-  // sobre un evento externo, éste se guarda en sessionStorage y se vuelve
-  // al mapa. Lo recogemos UNA vez al montar y abrimos el mismo EventModal
-  // prellenado que usa el flujo in-map del desktop. (Sin esto, en móvil se
-  // perdía la creación del evento desde Discover.)
+  // On mobile, Discover is a page (/discover): tapping "+ SideQuest" on an
+  // external event saves it to sessionStorage and goes back to the map. We
+  // pick it up ONCE on mount and open the same prefilled EventModal the
+  // desktop in-map flow uses. (Without this, creating an event from
+  // Discover was lost on mobile.)
   useEffect(() => {
     let raw = null;
     try { raw = sessionStorage.getItem("sq_discover_prefill"); } catch { raw = null; }

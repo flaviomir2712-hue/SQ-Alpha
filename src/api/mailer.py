@@ -1,24 +1,24 @@
 """
-Tanda 7E — Envío de emails transaccionales (verificación de registro y
-recuperación de contraseña).
+Batch 7E — Sending transactional emails (sign-up verification and
+password recovery).
 
-Sin dependencias nuevas: smtplib + email.message de la librería estándar
-contra el relay SMTP de Brevo (300 emails/día gratis). Credenciales por
-variables de entorno (.env en dev, Environment en Render):
+No new dependencies: smtplib + email.message from the standard library,
+against Brevo's SMTP relay (300 emails/day free). Credentials come from
+environment variables (.env in dev, Environment on Render):
 
     MAIL_SMTP_HOST=smtp-relay.brevo.com
     MAIL_SMTP_PORT=587
-    MAIL_SMTP_USER=<login SMTP de Brevo>
-    MAIL_SMTP_PASSWORD=<clave SMTP de Brevo>
-    MAIL_FROM=SideQuest <tu-email-verificado-en-brevo>
+    MAIL_SMTP_USER=<Brevo SMTP login>
+    MAIL_SMTP_PASSWORD=<Brevo SMTP key>
+    MAIL_FROM=SideQuest <your-email-verified-in-brevo>
 
-Si faltan variables, mail_configured() devuelve False y los flujos
-degradan con elegancia (el registro funciona sin email; la recuperación
-devuelve 503 explicando que no está configurada).
+If variables are missing, mail_configured() returns False and the flows
+degrade gracefully (sign-up works without email; recovery returns 503
+explaining it isn't configured).
 
-El envío corre en un thread daemon: el SMTP puede tardar 1-2 s y no
-queremos bloquear la request HTTP (ni que un fallo del relay rompa un
-registro). Mismo espíritu best-effort que emit_to_user en sockets.py.
+Sending runs in a daemon thread: SMTP can take 1-2 s and we don't want
+to block the HTTP request (or let a relay failure break a sign-up).
+Same best-effort spirit as emit_to_user in sockets.py.
 """
 import os
 import smtplib
@@ -34,12 +34,12 @@ def mail_configured():
 
 
 def frontend_base_url():
-    """URL pública del frontend para construir los links de los emails.
+    """Public frontend URL, used to build the links in the emails.
 
-    Mismo criterio de autodetección que sockets.py: FRONTEND_URL manda
-    si está definida; si no, el dominio forwarded del Codespace (puerto
-    3000) en dev, o RENDER_EXTERNAL_URL en producción (front y API
-    comparten origen en Render).
+    Same auto-detection rule as sockets.py: FRONTEND_URL wins if it's
+    set; otherwise the Codespace's forwarded domain (port 3000) in dev,
+    or RENDER_EXTERNAL_URL in production (frontend and API share an
+    origin on Render).
     """
     explicit = os.getenv("FRONTEND_URL")
     if explicit:
@@ -76,24 +76,24 @@ def _send_sync(to_email, subject, html_body, text_body):
 
 
 def send_email_async(to_email, subject, html_body, text_body):
-    """Best-effort en thread daemon — un fallo del SMTP jamás rompe la
-    request que lo disparó (el error queda en el log del server)."""
+    """Best-effort in a daemon thread — an SMTP failure never breaks the
+    request that triggered it (the error goes to the server log)."""
     if not mail_configured():
         return False
 
     def _worker():
         try:
             _send_sync(to_email, subject, html_body, text_body)
-        except Exception as exc:  # noqa: BLE001 — log-and-continue a propósito
+        except Exception as exc:  # noqa: BLE001 — log-and-continue on purpose
             print("[mailer] send failed to {}: {}".format(to_email, exc))
 
     threading.Thread(target=_worker, daemon=True).start()
     return True
 
 
-# ── Plantillas ───────────────────────────────────────────────
-# HTML mínimo inline-styled (los clientes de correo ignoran <style>),
-# paleta coherente con la app (fondo oscuro, acento índigo).
+# ── Templates ────────────────────────────────────────────────
+# Minimal inline-styled HTML (email clients ignore <style>),
+# palette consistent with the app (dark background, indigo accent).
 
 def _layout(title, body_html, cta_label, cta_url):
     return """\

@@ -43,18 +43,6 @@ const CSS = `
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;
   font-weight: 700; font-size: 1.4rem; color: var(--sq-text-strong);
 }
-.sq-discover-seg {
-  display: flex; gap: 0.4rem; margin-bottom: 1.25rem;
-  background: var(--sq-bg-2); border: 1px solid var(--sq-line); border-radius: 999px; padding: 0.3rem;
-}
-.sq-discover-seg button {
-  flex: 1; border: none; background: transparent; color: var(--sq-text-2);
-  font-weight: 600; padding: 0.45rem 0.6rem; border-radius: 999px;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.sq-discover-seg button.active {
-  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong)); color: var(--sq-on-accent);
-}
 `;
 
 export const Discover = () => {

@@ -79,16 +79,10 @@ const writeStoredStatus = (val) => {
 
 export const initialStore = () => {
   return {
-    message: null,
     user: safeParse(localStorage.getItem("user")),
-    // Tanda 7D — el JWT ya no vive ni en el store ni en localStorage:
-    // va en una cookie httpOnly (sq_access_token) que gestiona el
-    // navegador. La señal de sesión en UI es la presencia de `user`.
-    todos: [
-      { id: 1, title: "Make the bed", background: null },
-      { id: 2, title: "Do my homework", background: null },
-    ],
-
+    // Batch 7D — the JWT no longer lives in the store or in localStorage:
+    // it goes in an httpOnly cookie (sq_access_token) managed by the
+    // browser. The session signal in the UI is the presence of `user`.
     chatRooms: [],
     chatUnreadTotal: 0,
 
@@ -126,19 +120,6 @@ const sumUnread = (rooms) =>
 
 export default function storeReducer(store, action = {}) {
   switch (action.type) {
-    case "set_hello":
-      return { ...store, message: action.payload };
-
-    case "add_task": {
-      const { id, color } = action.payload;
-      return {
-        ...store,
-        todos: store.todos.map((t) =>
-          t.id === id ? { ...t, background: color } : t
-        ),
-      };
-    }
-
     case "set_user":
       // Never write the literal string "undefined" to storage. Treat
       // null/undefined/falsy as "logout".

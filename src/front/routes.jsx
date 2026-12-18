@@ -7,32 +7,30 @@ import {
 import { Layout } from "./pages/Layout";
 import { LandingPage } from "./pages/LandingPage";
 import { Home } from "./pages/Home";
-import { Single } from "./pages/Single";
-import { Demo } from "./pages/Demo";
 import { Register } from "./pages/Register";
 import { Login } from "./pages/Login";
 import { Friends } from "./pages/Friends";
 import { FriendProfile } from "./pages/FriendProfile";
 import { EventsList } from "./pages/EventsList";
 import { Discover } from "./pages/Discover";
-// Phase 5a — hub de gestión para business / influencer.
+// Phase 5a — management hub for business / influencer.
 import { CompanyHub } from "./pages/CompanyHub";
-// Phase 5b — aceptar invitación a un equipo.
+// Phase 5b — accepting a team invitation.
 import { TeamInvite } from "./pages/TeamInvite";
-// Recuperadas de la rama business: perfiles públicos + "Following".
+// Brought back from the business branch: public profiles + "Following".
 import { BusinessProfile } from "./pages/BusinessProfile";
 import { InfluencerProfile } from "./pages/InfluencerProfile";
 import { Following } from "./pages/Following";
 import Map from "./pages/Map";
 import Messages from "./pages/Messages";
-// Tanda 4D — Legal pages (RGPD / LCEN / LSSI compliance).
-// Páginas estáticas públicas, enlazadas desde el SiteFooter y desde
-// el hamburger menu del Navbar.
+// Batch 4D — Legal pages (GDPR / LCEN / LSSI compliance).
+// Public static pages, linked from SiteFooter and from the Navbar's
+// hamburger menu.
 import { Terms } from "./pages/Terms";
 import { Privacy } from "./pages/Privacy";
 import { LegalNotice } from "./pages/LegalNotice";
-// Tanda 7E — destino del link de recuperación de contraseña que llega
-// por email (token firmado, caduca en 1 h). Página pública.
+// Batch 7E — destination of the password-recovery link that arrives
+// by email (signed token, expires in 1 h). Public page.
 import { ResetPassword } from "./pages/ResetPassword";
 
 export const router = createBrowserRouter(
@@ -46,15 +44,13 @@ export const router = createBrowserRouter(
       <Route path="/" element={<LandingPage />} />
       {/* The actual app (fullscreen map). Reached after login/register. */}
       <Route path="/app" element={<Home />} />
-      <Route path="/demo" element={<Demo />} />
-      <Route path="/single/:theId" element={<Single />} />
       <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Login />} />
-      {/* Tanda 7E/7H — reset por link de email (pública, sin sesión).
-          El token viaja por QUERY STRING (?token=...) porque lleva
-          puntos y el dev-server de Vite no aplica el fallback SPA a
-          paths con "." (404). Mantenemos también la variante /:token
-          por compatibilidad con emails ya enviados (caducan en 1 h). */}
+      {/* Batch 7E/7H — reset via email link (public, no session).
+          The token travels in the QUERY STRING (?token=...) because it
+          contains dots and Vite's dev server doesn't apply the SPA
+          fallback to paths with "." (404). We also keep the /:token
+          variant for compatibility with emails already sent (they expire in 1 h). */}
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/friends" element={<Friends />} />
@@ -64,14 +60,14 @@ export const router = createBrowserRouter(
           panel opens as an in-map overlay from Mapview; touch devices are
           routed here instead. */}
       <Route path="/discover" element={<Discover />} />
-      {/* Phase 5a — hub de gestión (business / influencer). La entrada del
-          navbar está gateada por account_type; a una cuenta person sin
-          equipo, /manage/scope le responde type "none" (code
-          not_pro_account) y CompanyHub muestra la explicación. */}
+      {/* Phase 5a — management hub (business / influencer). The navbar
+          entry is gated by account_type; for a person account with no
+          team, /manage/scope answers type "none" (code
+          not_pro_account) and CompanyHub shows the explanation. */}
       <Route path="/manage" element={<CompanyHub />} />
-      {/* Phase 5b — destino del enlace de invitación a un equipo. */}
+      {/* Phase 5b — destination of the team invitation link. */}
       <Route path="/team/invite/:token" element={<TeamInvite />} />
-      {/* Recuperadas: perfiles públicos de empresa / influencer + "Following". */}
+      {/* Brought back: public company / influencer profiles + "Following". */}
       <Route path="/business/:id" element={<BusinessProfile />} />
       <Route path="/influencer/:id" element={<InfluencerProfile />} />
       <Route path="/following" element={<Following />} />
@@ -81,9 +77,9 @@ export const router = createBrowserRouter(
       <Route path="/messages" element={<Messages />} />
       <Route path="/messages/:roomId" element={<Messages />} />
 
-      {/* Legal — required by EU regulations (RGPD / LCEN / LSSI).
-          Públicas (sin auth) para que los buscadores y usuarios no
-          registrados puedan verlas. */}
+      {/* Legal — required by EU regulations (GDPR / LCEN / LSSI).
+          Public (no auth) so search engines and unregistered users
+          can see them. */}
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/legal" element={<LegalNotice />} />

@@ -42,12 +42,12 @@ import {
   FiChevronUp,
 } from "react-icons/fi";
 
-// Tanda 7H — tiempo real para el chat de la pestaña (ping chat:message).
-// Tanda 7T — + typing indicator (sendTypingPing, con throttle interno).
+// Batch 7H — real time for the tab's chat (chat:message ping).
+// Batch 7T — + typing indicator (sendTypingPing, with internal throttle).
 import { getSocket, sendTypingPing } from "../services/socket";
 import { UpgradePro } from "./UpgradePro";
 import { setSession } from "../services/auth";
-// Onboarding interactivo — señal "creó/editó un evento" para que el tour avance.
+// Interactive onboarding — "created/edited an event" signal so the tour moves on.
 import { announceTourAction, TOUR_ACTIONS } from "../services/tour";
 
 // =============================================================
@@ -114,10 +114,10 @@ const apiListFriends    = () => api.get(`/friends`);
 // =============================================================
 // HELPERS
 // =============================================================
-// Tanda 7B — Un evento es "pasado" cuando su fecha+hora quedó atrás.
-// Mismo formato string que guarda el backend ("YYYY-MM-DD", "HH:MM").
-// El backend es la fuente de verdad (DELETE devuelve 409 igualmente);
-// esto solo evita ofrecer un botón que va a fallar.
+// Batch 7B — An event is "past" once its date+time is behind us.
+// Same string format the backend stores ("YYYY-MM-DD", "HH:MM").
+// The backend is the source of truth (DELETE returns 409 anyway);
+// this only avoids offering a button that's going to fail.
 const eventIsPast = (date, time) => {
   if (!date) return false;
   const dt = new Date(`${date}T${(time || "00:00").slice(0, 5)}`);
@@ -274,21 +274,21 @@ const EVENT_CSS = `
   overflow: hidden;
 }
 
-/* ── FIX bug #10 — Email largo + badge "Creator" desborda ────────
-   El JSX de cada participante es:
+/* ── FIX bug #10 — Long email + "Creator" badge overflows ────────
+   Each participant's JSX is:
      <ListGroup.Item class="event-participant-row d-flex ...">
        <div class="d-flex align-items-center gap-2">   ← (A)
          <img/avatar />                                 ← fixed size
-         <span>{email}</span>                           ← (B) crece sin freno
+         <span>{email}</span>                           ← (B) grows unchecked
          <Badge>Creator</Badge>                         ← (C) badge
          <Badge class="sq-rsvp-pill">Going</Badge>      ← (D) badge
        </div>
        <Button trash />                                 ← (E)
      </ListGroup.Item>
-   Con email largo, (B) empujaba a (C) y (D) fuera del row.
-   - (A) recibe min-width:0 + flex:1 para poder encoger.
-   - (B) primer <span> dentro recibe truncate con ellipsis.
-   - (C) y (D) flex-shrink:0 para que NUNCA se compriman ni salgan.
+   With a long email, (B) pushed (C) and (D) out of the row.
+   - (A) gets min-width:0 + flex:1 so it can shrink.
+   - (B) the first <span> inside gets truncated with an ellipsis.
+   - (C) and (D) flex-shrink:0 so they NEVER squeeze or overflow.
    ───────────────────────────────────────────────────────────────── */
 .event-participant-row > div:first-child {
   min-width: 0;
@@ -626,12 +626,12 @@ export const EventModal = ({
   onHide,
   eventId = null,
   prefillCoords = null,
-  // Tanda 7X — borrador procedente de Discover (evento del mundo real):
-  // { title, details, date, time, location, image }. Solo aplica en modo
-  // creación; todo queda 100% editable por el usuario.
+  // Batch 7X — draft coming from Discover (real-world event):
+  // { title, details, date, time, location, image }. Only applies in
+  // create mode; everything stays 100% editable by the user.
   prefillEvent = null,
   currentUser = null,
-  // Phase 5a/b — al crear desde el hub de una empresa, ata el evento a ella.
+  // Phase 5a/b — when creating from a company's hub, ties the event to it.
   businessId = null,
   // Commit 2 — when creating from an influencer's event ("based on your
   // suggestion"), tags the new event so the influencer is notified/credited.
@@ -704,7 +704,7 @@ export const EventModal = ({
   // --- chat ---
   const [messages, setMessages] = useState([]);
   const [chatText, setChatText] = useState("");
-  // Tanda 7T — typing indicator de otros participantes del evento.
+  // Batch 7T — typing indicator for the event's other participants.
   const [typingUser, setTypingUser] = useState(null);
   const typingTimerRef = useRef(null);
   const chatBoxRef = useRef(null);
@@ -771,17 +771,17 @@ export const EventModal = ({
     cancelEdit();
     stopRecording(true);
 
-    // Tanda 7H — en fallo transitorio conservamos la última lista de
-    // amigos (antes: setFriends([]) → un blip de red dejaba la pestaña
-    // de invitar "sin amigos" hasta reabrir el modal).
+    // Batch 7H — on a transient failure we keep the last friends list
+    // (before: setFriends([]) → a network blip left the invite tab
+    // "with no friends" until the modal was reopened).
     apiListFriends().then(setFriends).catch(() => {});
 
     if (isEditMode) {
       hydrate();
     } else {
-      // Tanda 7X — si venimos de Discover, el borrador llega pre-rellenado
-      // (título, resumen, fecha, hora, dirección, imagen). Sin prefill,
-      // comportamiento de siempre (formulario vacío + coords del click).
+      // Batch 7X — if we come from Discover, the draft arrives prefilled
+      // (title, summary, date, time, address, image). Without a prefill,
+      // the usual behaviour (empty form + coords from the click).
       // Pre-filled "when" (today, next round hour, 2 h) so a plan can be
       // made in two taps; anything Discover sends wins over the defaults.
       const when = defaultWhen();
@@ -804,8 +804,8 @@ export const EventModal = ({
       setShowMore(!!prefillEvent?.details);
       setEventData(null);
 
-      // El reverse-geocode solo cuando NO traemos ya una dirección del
-      // proveedor — la suya suele ser más precisa que la inversa.
+      // Reverse geocoding only when we DON'T already have an address from
+      // the provider — theirs is usually more precise than the reverse one.
       if (
         !prefillEvent?.location &&
         prefillCoords?.latitude && prefillCoords?.longitude
@@ -822,16 +822,15 @@ export const EventModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, eventId]);
 
-  // Tanda 7X4 — Auto-geocodificar la dirección al abrir desde Discover.
-  // Los eventos de HasData/Google Events llegan CON dirección textual
-  // pero SIN coordenadas → sin esto el pin caería en (0,0)/el mar.
-  // En vez de pedir al usuario que reescriba la dirección, al abrir
-  // lanzamos el MISMO autocompletado que usa al teclear y
-  // autoseleccionamos la primera sugerencia (el pin cae solo en el
-  // sitio). Si hay varias coincidencias dejamos el desplegable abierto
-  // para que pueda elegir otra sede. Solo aplica en modo creación y
-  // cuando hay dirección pero NO coordenadas (los demás proveedores ya
-  // las traen).
+  // Batch 7X4 — Auto-geocode the address when opening from Discover.
+  // HasData/Google Events events arrive WITH a text address but
+  // WITHOUT coordinates → without this the pin would land at (0,0)/in the sea.
+  // Instead of asking the user to retype the address, on open we run
+  // the SAME autocomplete used when typing and auto-select the first
+  // suggestion (the pin lands in place by itself). If there are several
+  // matches we leave the dropdown open so they can pick another venue.
+  // Only applies in create mode and when there's an address but NO
+  // coordinates (the other providers already include them).
   useEffect(() => {
     if (!show || isEditMode) return;
     const loc = prefillEvent?.location;
@@ -850,8 +849,8 @@ export const EventModal = ({
         latitude:  first.lat,
         longitude: first.lng,
       }));
-      // Una sola coincidencia → la damos por buena en silencio.
-      // Varias → mostramos el desplegable para que el usuario elija.
+      // A single match → we accept it silently.
+      // Several → we show the dropdown so the user picks one.
       if (results.length > 1) {
         setAddressSuggestions(results);
         setShowAddressDropdown(true);
@@ -942,10 +941,10 @@ export const EventModal = ({
     apiMarkRoomRead(rid).catch(() => {});
   }, [tab, eventData?.chat_room_id]);
 
-  // Chat de la pestaña — Tanda 7H: era el último chat SIN tiempo real
-  // (poll de 4s incluso con la pestaña del navegador en background).
-  // Ahora escucha el ping "chat:message" del socket (filtrado por la
-  // room de este evento) y el poll baja a 20s como red de seguridad.
+  // The tab's chat — Batch 7H: it was the last chat WITHOUT real time
+  // (a 4s poll even with the browser tab in the background).
+  // It now listens for the socket's "chat:message" ping (filtered by
+  // this event's room) and the poll drops to 20s as a safety net.
   useEffect(() => {
     if (!isEditMode || tab !== "chat") return;
     const rid = eventData?.chat_room_id;
@@ -954,9 +953,9 @@ export const EventModal = ({
       try {
         const m = await apiGetMessages(rid);
         setMessages(m.messages || []);
-        // Tanda 7T — la pestaña está ABIERTA: lo cargado queda leído.
-        // El backend emite chat:read y el resto de superficies (badges
-        // del Navbar/pill, columna de Messages) sincronizan al momento.
+        // Batch 7T — the tab is OPEN: whatever loaded is marked read.
+        // The backend emits chat:read and the other surfaces (Navbar/pill
+        // badges, the Messages column) sync immediately.
         if (rid) apiMarkRoomRead(rid).catch(() => {});
       } catch (_) { /* transitorio: conservamos lo visible */ }
     };
@@ -971,7 +970,7 @@ export const EventModal = ({
     };
     if (socket) socket.on("chat:message", onChatPing);
 
-    // Tanda 7T — "is typing…" de otros participantes de este evento.
+    // Batch 7T — "is typing…" from this event's other participants.
     const onTyping = (p) => {
       if (!p || !rid || Number(p.room_id) !== Number(rid)) return;
       setTypingUser(p.username || "Someone");
@@ -1069,9 +1068,9 @@ export const EventModal = ({
     const file = e.target.files?.[0];
     if (!file) return;
     // No hard size cap — compressImage shrinks an event cover to ~300-500 KB.
-    // Tanda 7V — compressAndUpload sube la portada a Cloudinary y devuelve
-    // la URL hosteada (fallback automático a base64 si la subida falla):
-    // la base guarda ~100 bytes en vez de medio mega por evento.
+    // Batch 7V — compressAndUpload uploads the cover to Cloudinary and returns
+    // the hosted URL (automatic fallback to base64 if the upload fails):
+    // the database stores ~100 bytes instead of half a megabyte per event.
     let imageValue;
     try {
       const { compressAndUpload } = await import("../utils/uploadImage");
@@ -1180,7 +1179,7 @@ export const EventModal = ({
           ...(isPro ? { price: form.price === "" ? null : Number(form.price) } : {}),
         });
         showToast("Event created");
-        // Onboarding: el usuario acaba de crear su primer evento.
+        // Onboarding: the user has just created their first event.
         announceTourAction(TOUR_ACTIONS.EVENT_CREATED);
         onSaved(data.event);
         onHide();
@@ -1205,7 +1204,7 @@ export const EventModal = ({
         });
         setEventData(data.event);
         onSaved(data.event);
-        // Onboarding: el creador/editor acaba de guardar una edición.
+        // Onboarding: the creator/editor has just saved an edit.
         announceTourAction(TOUR_ACTIONS.EVENT_UPDATED);
 
         // 2. If the creator selected friends in the "Invite" list,
@@ -1341,10 +1340,10 @@ export const EventModal = ({
   // Unified response (going/maybe/not_going). Works for invitees and participants.
   const handleRespond = async (response) => {
     if (respondBusy || !eventId) return;
-    // IDEMPOTENCIA cliente: si el usuario clica la misma opción que
-    // ya tiene activa, no llamamos al backend (evita notifs
-    // duplicadas al creador). Excepción: invitación pendiente —
-    // ahí cualquier click marca la transición.
+    // Client-side IDEMPOTENCY: if the user clicks the option they already
+    // have active, we don't call the backend (avoids duplicate
+    // notifications to the creator). Exception: a pending invitation —
+    // there, any click marks the transition.
     const currentRsvp = eventData?.my_rsvp;
     const isPending = eventData?.my_status === "pending";
     if (!isPending && currentRsvp === response) return;
@@ -1472,8 +1471,8 @@ export const EventModal = ({
     e.target.value = "";
     if (!file) return;
     // No hard size cap — compressImage handles large phone photos.
-    // Tanda 7V — la foto se sube a Cloudinary y el mensaje guarda solo
-    // la URL (fallback automático a base64 si la subida falla).
+    // Batch 7V — the photo is uploaded to Cloudinary and the message stores
+    // only the URL (automatic fallback to base64 if the upload fails).
     let mediaUrl;
     try {
       const { compressAndUpload } = await import("../utils/uploadImage");
@@ -1517,9 +1516,9 @@ export const EventModal = ({
         });
         audioChunksRef.current = [];
         try {
-          // Tanda 7V — el audio se sube a Cloudinary (resource_type
-          // auto) y el mensaje guarda la URL; si la subida falla, se
-          // envía el base64 como antes.
+          // Batch 7V — the audio is uploaded to Cloudinary (resource_type
+          // auto) and the message stores the URL; if the upload fails, the
+          // base64 is sent as before.
           const dataUrl = await fileToBase64(blob);
           let mediaUrl = dataUrl;
           try {
@@ -1603,11 +1602,11 @@ export const EventModal = ({
   const isMgrOrOwner = ["owner", "manager"].includes(myBizRole);
   const canEdit = !isEditMode || isCreator ||
     (!!eventBizId && ["owner", "manager", "editor"].includes(myBizRole));
-  // Tanda 7B/7C — Los eventos pasados no pueden borrarse NUNCA: ocultamos
-  // el botón Delete del footer. El backend es quien manda (DELETE → 409);
-  // esto solo evita ofrecer una acción que va a fallar. Los eventos que el
-  // creador marca como "no realizados" desaparecen de las listas (los
-  // filtra el backend) pero se conservan en la base como dato.
+  // Batch 7B/7C — Past events can NEVER be deleted: we hide the footer's
+  // Delete button. The backend has the final say (DELETE → 409); this
+  // only avoids offering an action that's going to fail. Events the
+  // creator marks as "didn't happen" disappear from the lists (the
+  // backend filters them) but are kept in the database as data.
   const isPastEvent = isEditMode && eventIsPast(eventData?.date, eventData?.time);
   const canDeleteEvent = isEditMode && !isPastEvent &&
     (isCreator || ["owner", "manager", "editor"].includes(myBizRole));
@@ -2533,7 +2532,7 @@ export const EventModal = ({
                   )}
                 </div>
 
-                {/* Tanda 7T — typing indicator de otros participantes */}
+                {/* Batch 7T — typing indicator for the other participants */}
                 {typingUser && (
                   <div className="small text-secondary fst-italic mt-2 mb-0">
                     @{typingUser} is typing…
@@ -2568,7 +2567,7 @@ export const EventModal = ({
                     value={chatText}
                     onChange={(e) => {
                       setChatText(e.target.value);
-                      // Tanda 7T — "estoy escribiendo" (throttled).
+                      // Batch 7T — "I'm typing" (throttled).
                       if (eventData?.chat_room_id) sendTypingPing(eventData.chat_room_id);
                     }}
                     onKeyDown={(e) => { if (e.key === "Enter") handleSendMessage(); }}
@@ -2597,10 +2596,10 @@ export const EventModal = ({
       </Modal.Body>
 
       <Modal.Footer>
-        {/* Tanda 7B/7C — Delete solo para eventos futuros. Para un evento
-            pasado, la única acción pendiente es la confirmación ("¿pasó
-            como previsto?") que llega por la campana de notificaciones,
-            nunca el borrado. */}
+        {/* Batch 7B/7C — Delete only for future events. For a past event,
+            the only pending action is the confirmation ("did it happen
+            as planned?") that arrives through the notification bell,
+            never deletion. */}
         {hasPendingDelete ? (
           <div className="me-auto d-flex align-items-center gap-2 flex-wrap">
             <span className="small" style={{ color: "var(--sq-gold)" }}>

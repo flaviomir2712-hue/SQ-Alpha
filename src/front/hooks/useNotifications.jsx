@@ -10,20 +10,20 @@
 
 import { useEffect, useRef } from "react";
 import useGlobalReducer from "./useGlobalReducer.jsx";
-// Tanda 7D — la sesión vive en una cookie httpOnly; el guard de
-// "¿estoy logueado?" pasa a basarse en el user persistido.
+// Batch 7D — the session lives in an httpOnly cookie; the "am I logged
+// in?" guard is now based on the persisted user.
 import { isLoggedIn } from "../services/auth";
-// Tanda 7F — el socket avisa al instante; el polling queda de fallback.
+// Batch 7F — the socket announces instantly; polling stays as a fallback.
 import { getSocket } from "../services/socket";
 
 const API_URL = import.meta.env.VITE_BACKEND_URL;
-// Tanda 7F — antes 20s: ahora el evento "notification:new" del socket
-// refresca al instante y este intervalo es solo red de seguridad
-// (socket caído, transacción aún sin commit al llegar el ping, etc.).
+// Batch 7F — previously 20s: the socket's "notification:new" event now
+// refreshes instantly and this interval is only a safety net
+// (socket down, transaction not yet committed when the ping lands, etc.).
 const POLL_MS = 60000;
 
-// Tanda 7D — la autenticación viaja en la cookie httpOnly + X-CSRF-TOKEN,
-// añadidos por el parche global de fetch (services/auth.js).
+// Batch 7D — authentication travels in the httpOnly cookie + X-CSRF-TOKEN,
+// added by the global fetch patch (services/auth.js).
 const authHeaders = () => ({
     "Content-Type": "application/json",
 });
@@ -110,10 +110,10 @@ export const useNotifications = ({ poll = false } = {}) => {
             fetchNotifications();
         }, POLL_MS);
 
-        // Tanda 7F — tiempo real: el backend emite "notification:new" a
-        // la sala user_<id> cada vez que crea una notificación (único
-        // punto de emisión en _create_notification). Al recibirlo,
-        // refetcheamos — la campana se actualiza al instante.
+        // Batch 7F — real time: the backend emits "notification:new" to the
+        // user_<id> room every time it creates a notification (single emit
+        // point in _create_notification). When it arrives we refetch — the
+        // bell updates instantly.
         const socket = getSocket();
         const onNotifPing = () => fetchNotifications();
         if (socket) socket.on("notification:new", onNotifPing);

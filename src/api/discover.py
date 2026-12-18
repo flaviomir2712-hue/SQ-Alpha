@@ -1,41 +1,41 @@
 
 """
-Tanda 7X — Discover: eventos del mundo real (proveedores externos).
+Batch 7X — Discover: real-world events (external providers).
 
-Blueprint propio (registrado desde routes.py vía record_once — app.py no
-se toca) que actúa de PROXY + NORMALIZADOR:
+Its own blueprint (registered from routes.py via record_once — app.py
+isn't touched) that acts as a PROXY + NORMALISER:
 
-  - Las API keys viven AQUÍ (variables de entorno), jamás en el frontend.
-  - Cada proveedor es un adaptador que traduce su formato al ESQUEMA
-    COMÚN de SideQuest. Añadir un proveedor nuevo = una función _fetch_*
-    + una entrada en PROVIDERS. El frontend no cambia.
-  - Caché en memoria (TTL 10 min) por combinación de filtros: cien
-    usuarios buscando "Madrid este finde" = una sola llamada externa.
+  - The API keys live HERE (environment variables), never in the frontend.
+  - Each provider is an adapter that translates its format into
+    SideQuest's COMMON SCHEMA. Adding a new provider = one _fetch_*
+    function + one entry in PROVIDERS. The frontend doesn't change.
+  - In-memory cache (10 min TTL) per filter combination: a hundred
+    users searching "Madrid this weekend" = a single external call.
 
-Esquema común que devuelve GET /api/discover/events:
+Common schema returned by GET /api/discover/events:
 
     {
-      "id":          "tm_Z698xZC2Z17a3qZ",   # prefijo del proveedor
+      "id":          "tm_Z698xZC2Z17a3qZ",   # provider prefix
       "source":      "ticketmaster",
       "title":       "...",
-      "description": "...",                  # resumen si existe
-      "date":        "2026-07-04",           # YYYY-MM-DD (formato Event)
-      "time":        "20:30",                # HH:MM o null
+      "description": "...",                  # summary if available
+      "date":        "2026-07-04",           # YYYY-MM-DD (Event format)
+      "time":        "20:30",                # HH:MM or null
       "venue_name":  "WiZink Center",
       "location":    "Av. Felipe II s/n, Madrid, ES",
-      "latitude":    40.424,                 # null si el proveedor no lo da
+      "latitude":    40.424,                 # null if the provider doesn't give it
       "longitude":   -3.672,
-      "price_min":   35.0,                   # null si desconocido
+      "price_min":   35.0,                   # null if unknown
       "price_max":   120.0,
       "currency":    "EUR",
       "category":    "Music",
-      "url":         "https://...",          # entradas / página oficial
+      "url":         "https://...",          # tickets / official page
       "image":       "https://...",
     }
 
-Proveedor activo: Ticketmaster Discovery (gratuita, 5000 req/día).
-Requiere en el .env / Render:  TICKETMASTER_API_KEY=<Consumer Key>
-Próximos candidatos (misma estructura): TheSportsDB, Nager.Date,
+Active provider: Ticketmaster Discovery (free, 5000 req/day).
+Needs in .env / Render:  TICKETMASTER_API_KEY=<Consumer Key>
+Next candidates (same structure): TheSportsDB, Nager.Date,
 OpenAgenda, Bandsintown.
 """
 import datetime as dt
@@ -49,10 +49,10 @@ from flask_jwt_extended import jwt_required
 
 discover_bp = Blueprint("discover", __name__)
 
-# CORS — flask-cors NO se hereda entre blueprints: el CORS(api, ...) de
-# routes.py no cubre este blueprint y en dev (front :3000 / API :3001)
-# el preflight fallaba. ESPEJO de la lista de routes.py — si cambias
-# una, cambia la otra.
+# CORS — flask-cors is NOT inherited between blueprints: routes.py's
+# CORS(api, ...) doesn't cover this blueprint, and in dev (frontend :3000 /
+# API :3001) the preflight failed. MIRROR of the list in routes.py — if
+# you change one, change the other.
 CORS(
     discover_bp,
     supports_credentials=True,
@@ -64,9 +64,9 @@ CORS(
     ],
 )
 
-# ── Caché en memoria ─────────────────────────────────────────
-# Suficiente para un solo proceso (gunicorn -w 1, ver Procfile). Si
-# algún día hay varios workers, migrar a Redis es trivial.
+# ── In-memory cache ──────────────────────────────────────────
+# Enough for a single process (gunicorn -w 1, see Procfile). If there
+# are ever several workers, moving to Redis is trivial.
 CACHE_TTL = 600  # 10 min
 _cache = {}
 
@@ -83,7 +83,7 @@ def _cache_get(key):
 
 
 def _cache_set(key, value):
-    # Poda perezosa para que el dict no crezca sin límite.
+    # Lazy pruning so the dict doesn't grow without limit.
     if len(_cache) > 256:
         now = time.time()
         for k in [k for k, (exp, _) in _cache.items() if exp < now]:
@@ -94,7 +94,7 @@ def _cache_set(key, value):
 # ── Adaptador: Ticketmaster Discovery ────────────────────────
 TM_BASE = "https://app.ticketmaster.com/discovery/v2/events.json"
 
-# Categorías del frontend → segmentos de Ticketmaster.
+# Frontend categories → Ticketmaster segments.
 TM_CATEGORIES = {
     "music":  "Music",
     "sports": "Sports",
@@ -105,7 +105,7 @@ TM_CATEGORIES = {
 
 
 def _tm_pick_image(ev):
-    """La imagen 16:9 más grande disponible (las cards las quieren así)."""
+    """The largest 16:9 image available (that's what the cards want)."""
     images = ev.get("images") or []
     best = None
     for img in images:
@@ -118,10 +118,10 @@ def _tm_pick_image(ev):
 
 
 def _join_address(parts):
-    """Une partes de dirección SIN duplicados — los venues a veces meten
-    la ciudad/país dentro de line1 ("28022 Madrid, Spain") y el resultado
-    "28022 Madrid, Spain, Madrid, ES" confunde a los geocoders del
-    frontend (Nominatim lo mandaba al mar)."""
+    """Joins address parts WITHOUT duplicates — venues sometimes put the
+    city/country inside line1 ("28022 Madrid, Spain"), and the result
+    "28022 Madrid, Spain, Madrid, ES" confuses the frontend's
+    geocoders (Nominatim sent it into the sea)."""
     out = []
     for p in parts:
         if not p:
@@ -130,15 +130,15 @@ def _join_address(parts):
         # ya contenida en algo anterior → sobra
         if any(p.lower() in q.lower() for q in out):
             continue
-        # algo anterior está contenido en esta → la nueva lo sustituye
+        # something earlier is contained in this one → the new one replaces it
         out = [q for q in out if q.lower() not in p.lower()]
         out.append(p)
     return ", ".join(out)
 
 
 def _tm_summary(ev, venue):
-    """Resumen sintetizado cuando Ticketmaster no trae descripción:
-    género · lineup · venue — mucho más contexto que una card vacía."""
+    """Synthesised summary when Ticketmaster has no description:
+    genre · lineup · venue — much more context than an empty card."""
     classifications = (ev.get("classifications") or [{}])[0]
     chain = " · ".join(
         c.get("name")
@@ -213,9 +213,9 @@ def _tm_normalize(ev):
     classifications = (ev.get("classifications") or [{}])[0]
     category = ((classifications.get("segment") or {}).get("name")) or None
 
-    # Descripción con contexto: la real si existe; si no, el resumen
-    # sintetizado (género/lineup/venue). pleaseNote (logística) se
-    # añade detrás solo cuando aporta algo distinto.
+    # Description with context: the real one if it exists; otherwise the
+    # synthesised summary (genre/lineup/venue). pleaseNote (logistics) is
+    # appended after it only when it adds something different.
     description = ev.get("info") or ev.get("description") or _tm_summary(ev, venue)
     please_note = ev.get("pleaseNote")
     if please_note and please_note != description:
@@ -251,8 +251,8 @@ def _tm_normalize(ev):
 
 
 def _fetch_ticketmaster(filters):
-    """Devuelve (events, total). Lanza en error de red/API — el caller
-    decide la respuesta HTTP."""
+    """Returns (events, total). Raises on network/API errors — the caller
+    decides the HTTP response."""
     params = {
         "apikey": os.getenv("TICKETMASTER_API_KEY"),
         "size":   filters["size"],
@@ -283,16 +283,16 @@ def _fetch_ticketmaster(filters):
     return [_tm_normalize(e) for e in raw], total
 
 
-# ── Adaptador: Nager.Date (festivos oficiales — gratis, sin key) ────
-# Aporta contexto de viaje: "ese día es fiesta nacional allí". Necesita
-# el país (el frontend lo resuelve geocodificando la búsqueda).
+# ── Adapter: Nager.Date (official public holidays — free, no key) ────
+# Adds travel context: "that day is a national holiday there". Needs
+# the country (the frontend resolves it by geocoding the search).
 NAGER_BASE = "https://date.nager.at/api/v3/PublicHolidays"
 
 
 def _fetch_nager(filters):
     country = (filters.get("country") or "").upper()
-    # Sin país no hay festivos; y solo en la página 0 (no se paginan —
-    # repetirlos en cada "Load more" duplicaría las cards).
+    # No country, no holidays; and only on page 0 (they aren't paginated —
+    # repeating them on every "Load more" would duplicate the cards).
     if not country or filters["page"] > 0:
         return [], 0
     if filters.get("category") not in (None, "misc"):
@@ -335,10 +335,10 @@ def _fetch_nager(filters):
     return events, len(events)
 
 
-# ── Adaptador: Calendarific (festivos extendidos — key gratuita) ────
-# Redundante con Nager para festivos nacionales (el endpoint deduplica
-# por título+fecha); aporta festivos locales/religiosos. Se activa solo
-# con CALENDARIFIC_API_KEY en el entorno.
+# ── Adapter: Calendarific (extended holidays — free key) ────
+# Redundant with Nager for national holidays (the endpoint dedupes by
+# title+date); adds local/religious holidays. Only active with
+# CALENDARIFIC_API_KEY in the environment.
 CALENDARIFIC_BASE = "https://calendarific.com/api/v2/holidays"
 
 
@@ -390,9 +390,9 @@ def _fetch_calendarific(filters):
     return events, len(events)
 
 
-# ── Adaptador: PredictHQ (agregador global — token de trial/pago) ──
-# Se activa solo con PREDICTHQ_TOKEN. Trabaja por coordenadas (el
-# frontend ya las manda también en modo ciudad, geocodificadas).
+# ── Adapter: PredictHQ (global aggregator — trial/paid token) ──
+# Only active with PREDICTHQ_TOKEN. Works by coordinates (the frontend
+# already sends them in city mode too, geocoded).
 PHQ_BASE = "https://api.predicthq.com/v1/events/"
 
 PHQ_CATEGORIES = {
@@ -461,28 +461,28 @@ def _fetch_predicthq(filters):
     return events, data.get("count") or len(events)
 
 
-# ── Adaptador: HasData Google Events (cobertura de cola larga) ──────
-# Google Events agrega lo que ninguna API directa tiene: eventos de
-# Facebook públicos, salas, ayuntamientos, Meetup, RA/Dice/Fever cuando
-# Google los indexa. Es la capa de MAYOR cobertura. Se activa con
+# ── Adapter: HasData Google Events (long-tail coverage) ──────
+# Google Events aggregates what no direct API has: public Facebook
+# events, venues, city halls, Meetup, RA/Dice/Fever when Google indexes
+# them. It's the layer with the WIDEST coverage. Enabled with
 # HASDATA_API_KEY.
 #
-# Particularidades que el normalizador absorbe:
-#   - Fechas TEXTUALES sin año ("Sat, Jul 4, 8 – 11 PM") → _parse_google_date
-#     deduce año (futuro) y hora; si no puede, deja la fecha vacía
-#     (editable en el modal).
-#   - SIN lat/lng → las cards no harán flyTo, pero al crear el quest el
-#     EventModal geocodifica la dirección igual que un evento manual.
-#   - Dirección con el venue mezclado → se separa (mismo criterio v18).
-#   - Es TEXTUAL: necesita un nombre de sitio (`place`); en near-me el
-#     frontend lo resuelve por reverse-geocoding.
+# Quirks the normaliser absorbs:
+#   - TEXT dates without a year ("Sat, Jul 4, 8 – 11 PM") → _parse_google_date
+#     infers the (future) year and the time; if it can't, it leaves the date
+#     empty (editable in the modal).
+#   - NO lat/lng → the cards won't flyTo, but when the quest is created
+#     EventModal geocodes the address just like a manual event.
+#   - Address mixed with the venue → split apart (same rule as v18).
+#   - It's TEXT-based: it needs a place name (`place`); in near-me the
+#     frontend resolves it by reverse geocoding.
 HASDATA_GEVENTS_URL = "https://api.hasdata.com/scrape/google/events"
 
 _MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug",
      "sep", "oct", "nov", "dec"], 1)}
 
-# query word por categoría (Google Events filtra por texto, no por enum)
+# query word per category (Google Events filters by text, not by enum)
 HASDATA_CATEGORY_Q = {
     "music":  "concerts",
     "sports": "sports events",
@@ -493,9 +493,9 @@ HASDATA_CATEGORY_Q = {
 
 
 def _roll_future(year, month, day):
-    """ISO de (año?,mes,día). Sin año: año actual, y si cae >30 días en
-    el pasado, rueda al siguiente (los eventos miran al futuro). None si
-    la fecha no es válida (p. ej. 31 de febrero de un texto basura)."""
+    """ISO from (year?, month, day). No year: current year, and if that
+    lands >30 days in the past, roll over to the next one (events look
+    forward). None if the date is invalid (e.g. 31 February from junk text)."""
     today = dt.date.today()
     try:
         if year:
@@ -509,10 +509,10 @@ def _roll_future(year, month, day):
 
 
 def _extract_datetime(text):
-    """('YYYY-MM-DD'|None, 'HH:MM'|None) escaneando texto libre. Cubre
-    los formatos que Google mete tanto en el bloque de fecha como en el
-    cuerpo del anuncio: ISO, mes-nombre+día, día+mes-nombre (orden
-    europeo) y numérico D/M/Y. Best-effort — el campo queda editable."""
+    """('YYYY-MM-DD'|None, 'HH:MM'|None) by scanning free text. Covers the
+    formats Google puts both in the date block and in the listing body:
+    ISO, month-name+day, day+month-name (European order) and numeric
+    D/M/Y. Best-effort — the field stays editable."""
     import re
     if not text:
         return None, None
@@ -527,7 +527,7 @@ def _extract_datetime(text):
         except ValueError:
             pass
 
-    # 2. Mes-nombre + día (+ año opcional): "Jul 4", "July 4, 2026"
+    # 2. Month name + day (+ optional year): "Jul 4", "July 4, 2026"
     if not date_iso:
         m = re.search(
             r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\.?\s+(\d{1,2})"
@@ -537,7 +537,7 @@ def _extract_datetime(text):
                 int(m.group(3)) if m.group(3) else None,
                 _MONTHS[m.group(1).lower()[:3]], int(m.group(2)))
 
-    # 3. Día + mes-nombre (orden europeo): "4 Jul", "4 July 2026"
+    # 3. Day + month name (European order): "4 Jul", "4 July 2026"
     if not date_iso:
         m = re.search(
             r"\b(\d{1,2})(?:st|nd|rd|th)?\s+"
@@ -548,7 +548,7 @@ def _extract_datetime(text):
                 int(m.group(3)) if m.group(3) else None,
                 _MONTHS[m.group(2).lower()[:3]], int(m.group(1)))
 
-    # 4. Numérico europeo D/M/Y o D.M.Y
+    # 4. Numeric European D/M/Y or D.M.Y
     if not date_iso:
         m = re.search(r"\b(\d{1,2})[/.](\d{1,2})[/.](20\d{2})\b", t)
         if m:
@@ -562,7 +562,7 @@ def _extract_datetime(text):
 
 
 def _hhmm(hour, minute, ap):
-    """Convierte (hora, min, 'a'|'p'|None) a 'HH:MM' o None si inválida."""
+    """Converts (hour, min, 'a'|'p'|None) to 'HH:MM', or None if invalid."""
     if ap == "p" and hour != 12:
         hour += 12
     elif ap == "a" and hour == 12:
@@ -573,12 +573,12 @@ def _hhmm(hour, minute, ap):
 
 
 def _extract_time(t):
-    """'HH:MM'|None desde texto. La clave es la hora de INICIO: Google da
-    rangos como "5:00 – 11:59 PM" u "8 – 11 PM" donde el am/pm aparece
-    SOLO al final → hay que aplicárselo a la PRIMERA hora (si no,
-    cogíamos las 23:59 en vez de las 17:00)."""
+    """'HH:MM'|None from text. The key is the START time: Google gives
+    ranges like "5:00 – 11:59 PM" or "8 – 11 PM" where am/pm appears
+    ONLY at the end → it has to be applied to the FIRST time (otherwise
+    we picked 23:59 instead of 17:00)."""
     import re
-    # 1. Rango "H[:MM] – H[:MM] am/pm" → primera hora, meridiem del final.
+    # 1. Range "H[:MM] – H[:MM] am/pm" → first time, meridiem from the end.
     rng = re.search(
         r"\b(\d{1,2})(?::(\d{2}))?\s*[–\-—]\s*\d{1,2}(?::\d{2})?\s*([ap])\.?m\.?",
         t, re.I)
@@ -587,7 +587,7 @@ def _extract_time(t):
                     rng.group(3).lower())
         if out:
             return out
-    # 2. Hora simple con meridiem: "8 PM", "8:30 pm".
+    # 2. Single time with meridiem: "8 PM", "8:30 pm".
     m = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?", t, re.I)
     if m:
         out = _hhmm(int(m.group(1)), int(m.group(2) or 0), m.group(3).lower())
@@ -601,7 +601,7 @@ def _extract_time(t):
 
 
 def _parse_google_date(date_obj):
-    """Extrae fecha/hora del bloque de fecha de Google Events."""
+    """Pulls the date/time out of Google Events' date block."""
     if not date_obj:
         return None, None
     if isinstance(date_obj, dict):
@@ -614,8 +614,8 @@ def _parse_google_date(date_obj):
 
 
 def _hd_get(d, *keys):
-    """Primer valor no-nulo entre varias claves — HasData mezcla
-    camelCase y snake_case según el endpoint."""
+    """First non-null value among several keys — HasData mixes
+    camelCase and snake_case depending on the endpoint."""
     for k in keys:
         if isinstance(d, dict) and d.get(k) is not None:
             return d[k]
@@ -629,7 +629,7 @@ def _hd_normalize(ev):
     address = _hd_get(ev, "address") or []
     if isinstance(address, str):
         address = [address]
-    # Quita el venue del primer segmento para no romper el geocoder.
+    # Strip the venue from the first segment so it doesn't break the geocoder.
     loc_parts = list(address)
     if venue_name and loc_parts and venue_name.lower() in (loc_parts[0] or "").lower():
         loc_parts[0] = (loc_parts[0].replace(venue_name, "").strip(" ,")) or None
@@ -637,15 +637,15 @@ def _hd_normalize(ev):
 
     date_iso, time_hhmm = _parse_google_date(_hd_get(ev, "date"))
 
-    # Fallback: si Google no dio fecha en su bloque, la buscamos en el
-    # texto del anuncio (título + descripción). Best-effort y editable.
+    # Fallback: if Google gave no date in its block, look for it in the
+    # listing text (title + description). Best-effort and editable.
     if not date_iso:
         d2, t2 = _extract_datetime(
             "{} {}".format(ev.get("title") or "", _hd_get(ev, "description") or ""))
         date_iso = d2
         time_hhmm = time_hhmm or t2
 
-    # Hora por defecto cuando hay día pero no hora: 09:00 ("este día").
+    # Default time when there's a day but no time: 09:00 ("that day").
     if date_iso and not time_hhmm:
         time_hhmm = "09:00"
 
@@ -674,7 +674,7 @@ def _hd_normalize(ev):
 def _fetch_hasdata(filters):
     place = filters.get("place") or filters.get("city")
     if not place:
-        # Google Events es textual: sin nombre de sitio no hay búsqueda.
+        # Google Events is text-based: no place name, no search.
         return [], 0
 
     cat_word = HASDATA_CATEGORY_Q.get(filters.get("category"), "events")
@@ -684,7 +684,7 @@ def _fetch_hasdata(filters):
 
     params = {
         "q": query,
-        # Google pagina por offset en múltiplos de 10.
+        # Google paginates by offset in multiples of 10.
         "start": filters["page"] * 10,
     }
     r = requests.get(HASDATA_GEVENTS_URL, params=params, timeout=12, headers={
@@ -700,13 +700,13 @@ def _fetch_hasdata(filters):
     return events, len(events)
 
 
-# Registro de proveedores: (nombre, fetch, está_configurado).
-# Para añadir uno: escribir su _fetch_* (mismo contrato) y sumarlo aquí.
+# Provider registry: (name, fetch, is_configured).
+# To add one: write its _fetch_* (same contract) and add it here.
 #
-# Descartados a sabiendas: Eventbrite (su API de búsqueda pública fue
-# eliminada en 2020), Sportradar (solo contratos enterprise),
-# API-Football/TheSportsDB (sin búsqueda geográfica — van por liga o
-# equipo, otra UX), GDELT (noticias, no eventos — futura capa "news").
+# Knowingly ruled out: Eventbrite (its public search API was removed
+# in 2020), Sportradar (enterprise contracts only),
+# API-Football/TheSportsDB (no geographic search — they go by league or
+# team, a different UX), GDELT (news, not events — a future "news" layer).
 PROVIDERS = [
     ("ticketmaster", _fetch_ticketmaster,
      lambda: bool(os.getenv("TICKETMASTER_API_KEY"))),
@@ -715,7 +715,7 @@ PROVIDERS = [
     ("google", _fetch_hasdata,
      lambda: bool(os.getenv("HASDATA_API_KEY"))),
     ("nager", _fetch_nager,
-     lambda: True),  # gratis y sin key — siempre activo
+     lambda: True),  # free and keyless — always on
     ("calendarific", _fetch_calendarific,
      lambda: bool(os.getenv("CALENDARIFIC_API_KEY"))),
 ]
@@ -727,7 +727,7 @@ def _internal_discover_events(filters):
     provider results so they render in the same Discover list. Filtered by
     keyword, date range and (near-me) distance. Best-effort: never raises."""
     try:
-        from api.models import db, Event, User
+        from api.models import Event, User
         from math import radians, sin, cos, asin, sqrt
     except Exception:
         return []
@@ -798,12 +798,12 @@ def _internal_discover_events(filters):
 @jwt_required()
 def discover_events():
     """Query params:
-      city      modo viaje ("Madrid", "Paris"...)
-      lat, lng  modo "near me" (se ignoran si hay city)
-      radius    km alrededor de lat/lng (default 40)
-      start,end fechas YYYY-MM-DD
+      city      travel mode ("Madrid", "Paris"...)
+      lat, lng  "near me" mode (ignored if city is given)
+      radius    km around lat/lng (default 40)
+      start,end dates YYYY-MM-DD
       category  music | sports | arts | film | misc
-      page      página del proveedor (default 0)
+      page      provider page (default 0)
     """
     configured = [p for p in PROVIDERS if p[2]()]
 
@@ -825,12 +825,12 @@ def discover_events():
         "start":    _f("start"),
         "end":      _f("end"),
         "category": _f("category"),
-        # ISO-3166 alpha-2 ("ES", "FR"…) — lo resuelve el frontend
-        # geocodificando la búsqueda; lo usan los proveedores de festivos.
+        # ISO-3166 alpha-2 ("ES", "FR"…) — the frontend resolves it by
+        # geocoding the search; the holiday providers use it.
         "country":  _f("country"),
-        # Nombre de sitio legible ("Madrid", "Esch-sur-Alzette") — en
-        # modo ciudad = lo tecleado; en near-me = reverse-geocoded.
-        # Lo usa HasData/Google Events (búsqueda textual).
+        # Readable place name ("Madrid", "Esch-sur-Alzette") — in city mode
+        # = what was typed; in near-me = reverse-geocoded.
+        # Used by HasData/Google Events (text search).
         "place":    _f("place"),
         "page":     _f("page", int) or 0,
         "size":     20,
@@ -870,9 +870,9 @@ def discover_events():
             total += tot
             statuses[name] = "ok"
         except Exception as exc:
-            # Un proveedor caído no tumba la búsqueda entera — pero el
-            # motivo SÍ queda en el log del server para diagnosticar
-            # (key inválida → 401, parámetro rechazado → 400, etc.).
+            # One provider being down doesn't kill the whole search — but the
+            # reason DOES go to the server log for diagnosis
+            # (invalid key → 401, rejected parameter → 400, etc.).
             print("[discover] provider '{}' failed: {}".format(name, exc))
             statuses[name] = "error"
 
@@ -884,8 +884,8 @@ def discover_events():
     if not events and statuses and all(s == "error" for s in statuses.values()):
         return jsonify({"msg": "Event providers are unreachable right now"}), 502
 
-    # Dedupe entre proveedores (p. ej. Nager y Calendarific repiten los
-    # festivos nacionales): primera aparición gana, por título+fecha.
+    # Dedupe across providers (e.g. Nager and Calendarific repeat the
+    # national holidays): first appearance wins, by title+date.
     seen = set()
     deduped = []
     for e in events:
@@ -896,19 +896,19 @@ def discover_events():
         deduped.append(e)
     events = deduped
 
-    # Tanda 7X6 — Filtro de rango de fechas en el SERVIDOR para TODOS los
-    # proveedores. Imprescindible para Google/HasData (su API no acepta
-    # rango arbitrario, solo hoy/semana/mes) y de red de seguridad para
-    # el resto. Las fechas son ISO ("YYYY-MM-DD") → comparar como string
-    # es comparar cronológicamente. Los eventos SIN fecha (incompletos)
-    # NO se filtran aquí: siguen disponibles vía el toggle del frontend.
+    # Batch 7X6 — Date-range filter on the SERVER for ALL providers.
+    # Essential for Google/HasData (its API doesn't accept an arbitrary
+    # range, only today/week/month) and a safety net for the rest. Dates
+    # are ISO ("YYYY-MM-DD") → comparing as strings is comparing
+    # chronologically. Events WITHOUT a date (incomplete) are NOT filtered
+    # here: they stay available through the frontend toggle.
     start = filters.get("start")
     end = filters.get("end")
     if start or end:
         def _in_range(e):
             d = e.get("date")
             if not d:
-                return True  # incompleto → no se puede comparar, se conserva
+                return True  # incomplete → can't be compared, kept
             if start and d < start:
                 return False
             if end and d > end:
@@ -916,17 +916,17 @@ def discover_events():
             return True
         events = [e for e in events if _in_range(e)]
 
-    # Tanda 7X5 — marca "detalles incompletos" (sin fecha tras todos los
-    # intentos de extracción). El frontend los oculta por defecto y los
-    # muestra solo con el toggle "Show events missing a date". Genérico:
-    # cubre a cualquier proveedor, no solo Google.
+    # Batch 7X5 — "incomplete details" flag (no date after every extraction
+    # attempt). The frontend hides them by default and shows them only
+    # with the "Show events missing a date" toggle. Generic: covers any
+    # provider, not just Google.
     for e in events:
         e["incomplete"] = not e.get("date")
 
-    # Orden: primero por fecha; dentro de la MISMA fecha, los eventos
-    # internos de SideQuest (creados por businesses/influencers) van ANTES
-    # que los externos; luego por hora. Los incompletos (sin fecha) caen
-    # al final ("9999-12-31"). source == "SideQuest" => 0 (primero).
+    # Order: by date first; within the SAME date, SideQuest's internal
+    # events (created by businesses/influencers) come BEFORE external
+    # ones; then by time. Incomplete ones (no date) fall to the end
+    # ("9999-12-31"). source == "SideQuest" => 0 (first).
     events.sort(key=lambda e: (
         e.get("date") or "9999-12-31",
         0 if e.get("source") == "SideQuest" else 1,

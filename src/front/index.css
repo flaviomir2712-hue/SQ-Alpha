@@ -2,55 +2,25 @@
    ║  SideQuest — index.css                                          ║
    ║  Global stylesheet (loaded once in main.jsx).                   ║
    ║                                                                 ║
-   ║  Contiene SOLO:                                                 ║
-   ║    1. Reset de <body> (margin/padding/bg/font).                 ║
-   ║    2. .home-page  →  usada por src/front/pages/Home.jsx         ║
-   ║                       como wrapper fullscreen del Mapview.      ║
-   ║    3. Reglas GLOBALES que afectan a toda la app (móvil).        ║
+   ║  Contains ONLY:                                                 ║
+   ║    1. <body> reset (margin/padding/bg/font).                    ║
+   ║    2. .home-page  →  used by src/front/pages/Home.jsx           ║
+   ║                       as the fullscreen Mapview wrapper.        ║
+   ║    3. GLOBAL rules that affect the whole app (mobile).          ║
    ║                                                                 ║
-   ║  Las reglas específicas de cada página/componente viven en      ║
-   ║  su propio fichero (.css por página o bloque <style> en JSX).   ║
+   ║  Colours come from theme.css. Rules specific to a page or       ║
+   ║  component live in its own file (.css per page or a <style>     ║
+   ║  block in the JSX).                                             ║
    ╚════════════════════════════════════════════════════════════════╝
+*/
 
-   ─── HISTORIAL DE LIMPIEZA (task #8) ─────────────────────────────
-   Se borraron las siguientes reglas porque NINGÚN JSX las usa ya
-   (la app pasó de un sistema "plano" a uno con clases .sq-*):
-
-     .top-navbar          (reemplazada por .sq-navbar)
-     .logo                (reemplazada por <img> de marca)
-     .navbar-actions      (no se usa)
-     .menu-icon           (no se usa)
-     .mail-button         (no se usa)
-     .mail-button span    (no se usa)
-     .map-wrapper         (no se usa)
-     .map-container       (.leaflet-container se estila en map.css)
-     .avatar-marker       (DEFINIDA EN map.css/MarkerAvatar.jsx)
-     .avatar-marker img   (idem)
-     .event-card          (DEFINIDA EN EventsList.jsx — CONFLICTABA)
-     .event-card p
-     .event-buttons
-     .event-buttons button
-     .close-card-button
-     .bottom-navbar       (reemplazada por .sq-bottom-nav)
-     .bottom-item         (no se usa)
-     .bottom-item svg / span
-     .profile-button      (no se usa)
-     .profile-image-section / .profile-image-preview (no se usan)
-     .joined-button       (no se usa)
-     .chat-messages       (no se usa)
-     .chat-message / .chat-message p (no se usan; el chat usa .sq-msg-*)
-
-   Si reaparece alguno de estos selectores en un componente nuevo,
-   AÑADIRLO al fichero del componente, no aquí.
-   ────────────────────────────────────────────────────────────── */
-
-/* 1. Reset base
-   IMPORTANTE: <html> también recibe el bg dark.
-   En iOS Safari, el "rubber band" del scroll (cuando arrastras
-   hacia abajo en el top de la página) expone el background del
-   <html>, no del <body>. Sin esto se ve una franja BLANCA del
-   sistema. También cubre el caso de margin-collapse de páginas
-   con padding-top en el wrapper. */
+/* 1. Base reset
+   IMPORTANT: <html> also gets the theme background.
+   In iOS Safari, the scroll "rubber band" (when you drag down at
+   the top of the page) exposes the <html> background, not the
+   <body>'s. Without this a system-WHITE strip shows. It also
+   covers margin-collapse on pages with padding-top on the
+   wrapper. */
 html {
 	background: var(--sq-bg);
 }
@@ -66,7 +36,7 @@ body {
 	-moz-osx-font-smoothing: grayscale;
 }
 
-/* 2. Wrapper de Home.jsx — mapa a pantalla completa */
+/* 2. Home.jsx wrapper — full-screen map */
 .home-page {
 	width: 100%;
 	height: 100vh;     /* fallback */
@@ -75,26 +45,26 @@ body {
 }
 
 /* ──────────────────────────────────────────────────────────────
-   3. REGLAS GLOBALES MÓVIL
+   3. GLOBAL MOBILE RULES
    ────────────────────────────────────────────────────────────── */
 
-/* ── FIX bug #6 — Anti-zoom iOS al focar inputs ────────────────
-   iOS Safari (iPhone) hace zoom automático sobre el input cuando
-   su font-size computado es < 16px. Esto rompe layouts, esconde
-   la pill bottom-nav y obliga al usuario a pinch-out después.
+/* ── FIX bug #6 — iOS anti-zoom when focusing inputs ───────────
+   iOS Safari (iPhone) auto-zooms into an input when its computed
+   font-size is < 16px. That breaks layouts, hides the bottom-nav
+   pill and forces the user to pinch out afterwards.
 
-   Bootstrap 5 usa --bs-body-font-size: 1rem (=16px) por defecto,
-   pero muchos de nuestros bloques <style> bajan a 0.85-0.95rem
-   con !important. Aquí forzamos 16px (1rem) GLOBAL para TODOS
-   los campos editables solo en breakpoint xs (<576px).
+   Bootstrap 5 uses --bs-body-font-size: 1rem (=16px) by default,
+   but many of our <style> blocks drop to 0.85-0.95rem with
+   !important. Here we force 16px (1rem) GLOBALLY for ALL editable
+   fields, only at the xs breakpoint (<576px).
 
-   Lo aplicamos a los <input>, <textarea>, <select>, .form-control
-   y .form-select de Bootstrap. !important porque la mayoría de
-   nuestros estilos también usan !important.
+   Applied to <input>, <textarea>, <select>, and Bootstrap's
+   .form-control and .form-select. !important because most of our
+   styles also use !important.
 
-   Si un campo NECESITA verse más pequeño en móvil, sobreescribe
-   con `font-size: 16px` mínimo (no menos) y prueba en iPhone real
-   antes de mergear.
+   If a field NEEDS to look smaller on mobile, override with a
+   `font-size: 16px` minimum (no less) and test on a real iPhone
+   before merging.
    ────────────────────────────────────────────────────────────── */
 @media (max-width: 575.98px) {
 	input[type="text"],
@@ -115,21 +85,21 @@ body {
 	}
 }
 
-/* ── FIX global #5 — 100vh → 100dvh en iOS Safari ────────────
-   Problema: 100vh en iOS Safari NO respeta la barra de URL
-   dinámica. Cuando la barra aparece/desaparece, los layouts
-   "saltan" o dejan zonas inalcanzables.
+/* ── GLOBAL FIX #5 — 100vh → 100dvh on iOS Safari ────────────
+   Problem: 100vh on iOS Safari does NOT respect the dynamic URL
+   bar. When the bar appears/disappears, layouts "jump" or leave
+   unreachable areas.
 
-   Solución: @supports detecta si el navegador soporta dvh
-   (Chrome 108+, Safari 15.4+, Firefox 101+ — todo lo moderno).
-   Si soporta, sobrescribimos TODAS las clases-página de la app
-   con min-height:100dvh de un golpe, sin tocar cada CSS.
+   Solution: @supports detects whether the browser supports dvh
+   (Chrome 108+, Safari 15.4+, Firefox 101+ — everything modern).
+   If it does, we override ALL the app's page classes with
+   min-height:100dvh in one go, without touching each CSS file.
 
-   Si el navegador NO soporta dvh (Safari iOS < 15.4 etc),
-   cae al 100vh declarado en cada fichero como fallback.
+   If the browser does NOT support dvh (Safari iOS < 15.4 etc),
+   it falls back to the 100vh declared in each file.
    ────────────────────────────────────────────────────────────
-   Si añades una nueva página, añade su clase wrapper a esta
-   lista para que también herede el fix.
+   If you add a new page, add its wrapper class to this list so
+   it also inherits the fix.
    ──────────────────────────────────────────────────────────── */
 @supports (height: 100dvh) {
 	html,
@@ -137,19 +107,17 @@ body {
 	.home-page,
 	.sq-msg-page,
 	.friends-page,
-	.my-profile-page,
 	.events-list-page,
-	.profile-container,
 	.sq-auth-wrap,
 	.lp-root,
 	.map-page {
 		min-height: 100dvh;
 	}
-	/* Algunas páginas usan height:100vh (no min-height): home,
-	   landing, map. Forzamos también la altura completa dinámica.
-	   (NO incluimos aquí .sq-msg-layout porque messages.css usa
-	   un calc() específico que cuenta espacio para navbar+pill;
-	   sobreescribirlo con 100dvh aquí rompe el composer.) */
+	/* Some pages use height:100vh (not min-height): home, landing,
+	   map. We also force the full dynamic height.
+	   (.sq-msg-layout is NOT included here because messages.css uses
+	   a specific calc() that leaves room for navbar+pill;
+	   overriding it with 100dvh here breaks the composer.) */
 	.home-page {
 		height: 100dvh;
 	}

@@ -2,9 +2,9 @@ import { clearSession } from "./auth";
 
 const BASE = import.meta.env.VITE_BACKEND_URL;
 
-// Tanda 7D — la autenticación ya no viaja en un header Bearer construido
-// aquí: la cookie httpOnly y el header X-CSRF-TOKEN los añade el parche
-// global de fetch (services/auth.js). Aquí solo queda el Content-Type.
+// Batch 7D — authentication no longer travels in a Bearer header built
+// here: the httpOnly cookie and the X-CSRF-TOKEN header are added by the
+// global fetch patch (services/auth.js). Only Content-Type is left here.
 const buildHeaders = (extra = {}) => ({
   "Content-Type": "application/json",
   ...extra,
@@ -12,8 +12,8 @@ const buildHeaders = (extra = {}) => ({
 
 const handleResponse = async (res) => {
   if (res.status === 401) {
-    // La cookie de sesión expiró o fue revocada — limpiamos la sesión
-    // local (user + csrf) y mandamos a login.
+    // The session cookie expired or was revoked — clear the local
+    // session (user + csrf) and send the user to login.
     clearSession();
     if (!window.location.pathname.includes("/login")) {
       window.location.href = "/login";

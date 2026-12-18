@@ -59,8 +59,8 @@ const apiRespond = (eventId, response) =>
 
 const CSS = `
 .events-list-page {
-  /* min-height: 100dvh en lugar de 100vh para que iOS Safari no
-     "salte" cuando aparece/desaparece la barra de URL. */
+  /* min-height: 100dvh instead of 100vh so iOS Safari doesn't
+     "jump" when the URL bar appears/disappears. */
   min-height: 100dvh;
   background:
     radial-gradient(1200px 600px at 10% -10%, rgba(var(--sq-indigo-rgb), 0.15), transparent 60%),
@@ -68,21 +68,21 @@ const CSS = `
     var(--sq-bg);
   color: var(--sq-text);
   padding-top: 80px;
-  /* Reservamos espacio abajo igual al alto de la pill flotante
-     + el safe-area-inset-bottom (iPhones con home indicator) */
+  /* We reserve space at the bottom equal to the floating pill's
+     height + safe-area-inset-bottom (iPhones with a home indicator) */
   padding-bottom: calc(100px + env(safe-area-inset-bottom));
 
-  /* ── FIX bug #1 — Cards de eventos desbordan a la derecha ──
-     A viewport <390px (iPhone SE/14), la combinación de:
-       - Container px-3 (12px cada lado)
-       - Row.g-3 con margins negativos
-       - Card con border-radius 14px + box-shadow al hover
-       - event-card-img de width:100% sobre Card sin clip estricto
-     producía un pixel-overflow visible a la derecha.
-     overflow-x:clip lo elimina sin crear stacking context
-     (clip > hidden en este caso porque no permite scroll
-     accidental). El radial-gradient sigue cubriendo todo el page.
-     Fallback a hidden para navegadores antiguos. */
+  /* ── FIX bug #1 — Event cards overflow to the right ──
+     At a viewport <390px (iPhone SE/14), the combination of:
+       - Container px-3 (12px each side)
+       - Row.g-3 with negative margins
+       - Card with border-radius 14px + box-shadow on hover
+       - event-card-img at width:100% on a Card without strict clipping
+     produced a visible pixel overflow on the right.
+     overflow-x:clip removes it without creating a stacking context
+     (clip > hidden here because it doesn't allow accidental
+     scrolling). The radial-gradient still covers the whole page.
+     Falls back to hidden for older browsers. */
   overflow-x: hidden;
   overflow-x: clip;
 }
@@ -94,11 +94,11 @@ const CSS = `
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   cursor: pointer;
   overflow: hidden;
-  /* "bottom: 0px" estaba aquí — no hace nada porque .event-card
-     no es position relative/absolute; pero confunde al lector y
-     puede activarse si alguien añade position más adelante.
-     Quitado. */
-  max-width: 100%;   /* nunca exceder el ancho de la Col */
+  /* "bottom: 0px" used to be here — it does nothing because
+     .event-card isn't position relative/absolute; but it confuses
+     readers and could kick in if someone adds a position later.
+     Removed. */
+  max-width: 100%;   /* never wider than the Col */
 }
 .event-card:hover {
   border-color: var(--sq-line-2);
@@ -210,13 +210,13 @@ const ResponseBar = ({ eventId, myStatus, initialRsvp, onChanged }) => {
   const handleClick = async (e, value) => {
     e.stopPropagation();
     if (saving) return;
-    // IDEMPOTENCIA cliente: si el usuario clica la opción que ya
-    // tiene activa, NO llamamos al backend. Backend también tiene
-    // la check (defense in depth), pero evitamos round-trip + spam
-    // de logs + cualquier race condition. Solo aplica si NO es una
-    // invitación pendiente — en ese caso aceptar "going" SÍ debe
-    // disparar la transición invitación→participante aunque el
-    // "rsvp" técnicamente coincida.
+    // Client-side IDEMPOTENCY: if the user clicks the option they
+    // already have active, we do NOT call the backend. The backend also
+    // has the check (defence in depth), but we avoid a round trip + log
+    // spam + any race condition. Only applies if it's NOT a pending
+    // invitation — in that case accepting "going" MUST trigger the
+    // invitation→participant transition even if the "rsvp"
+    // technically matches.
     if (rsvp === value && myStatus !== "pending") return;
     setSaving(true);
     try {
@@ -424,12 +424,11 @@ export const EventsList = () => {
           <Row className="g-3" role="list" aria-label="Your events">
             {filtered.map((e) => (
               <Col md={6} lg={4} key={e.id} role="listitem">
-                {/* SEMÁNTICA SEO: cada card es un <article> con su propio
-                    título (h2). Google trata cada uno como una pieza de
-                    contenido discreta — mejor indexación de eventos
-                    individuales. Mismo Card de React-Bootstrap, sólo
-                    cambia el tag HTML renderizado de <div> a <article>
-                    vía la prop `as`. */}
+                {/* SEO SEMANTICS: each card is an <article> with its own
+                    title (h2). Google treats each one as a discrete piece
+                    of content — better indexing of individual events.
+                    Same React-Bootstrap Card; only the rendered HTML tag
+                    changes from <div> to <article> via the `as` prop. */}
                 <Card
                   as="article"
                   className="event-card h-100"

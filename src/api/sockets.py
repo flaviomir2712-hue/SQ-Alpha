@@ -1,30 +1,30 @@
 """
-Tanda 7F — Socket.IO (lado servidor).
+Batch 7F — Socket.IO (server side).
 
-Inicialización SIN tocar app.py: este módulo crea la instancia global
-`socketio` y routes.py la conecta a la app vía api.record_once
-(socketio.init_app). flask_socketio envuelve app.wsgi_app al iniciarse,
-así que el `gunicorn wsgi` existente sigue funcionando — solo cambia el
-worker en el Procfile (gthread) para soportar varias conexiones
-long-polling/WebSocket concurrentes.
+Initialised WITHOUT touching app.py: this module creates the global
+`socketio` instance and routes.py hooks it to the app via
+api.record_once (socketio.init_app). flask_socketio wraps app.wsgi_app
+when it starts, so the existing `gunicorn wsgi` keeps working — only
+the worker in the Procfile changes (gthread) to support several
+concurrent long-polling/WebSocket connections.
 
-async_mode="threading": evita eventlet/gevent (frágiles en Python 3.13)
-y se comporta igual bajo `flask run` (dev) que bajo gunicorn gthread
-(Render). El WebSocket real lo aporta el paquete simple-websocket; si
-el upgrade falla, el cliente Socket.IO cae solo a long-polling.
+async_mode="threading": avoids eventlet/gevent (fragile on Python 3.13)
+and behaves the same under `flask run` (dev) as under gunicorn gthread
+(Render). The real WebSocket comes from the simple-websocket package; if
+the upgrade fails, the Socket.IO client falls back to long-polling.
 
-Autenticación del handshake: llega con la cookie httpOnly
-sq_access_token (Tanda 7D) — el navegador la adjunta gracias a
-withCredentials en el cliente. La validamos con decode_token y se
-rechaza la conexión si falta o no es válida. Cada cliente queda unido a
-su sala personal user_<id>, a la que el backend emite:
+Handshake authentication: it arrives with the httpOnly cookie
+sq_access_token (Batch 7D) — the browser attaches it thanks to
+withCredentials on the client. We validate it with decode_token and
+reject the connection if it's missing or invalid. Each client joins
+its personal room user_<id>, to which the backend emits:
 
-    "notification:new"  {type}      → el cliente refetchea /notifications
-    "chat:message"      {room_id}   → el cliente refetchea rooms/mensajes
+    "notification:new"  {type}      → the client refetches /notifications
+    "chat:message"      {room_id}   → the client refetches rooms/messages
 
-Patrón "ping → refetch": el payload es mínimo y el cliente vuelve a
-pedir los datos por la API REST normal — una sola fuente de verdad,
-cero estado duplicado entre socket y REST.
+"Ping → refetch" pattern: the payload is minimal and the client asks
+for the data again through the normal REST API — one source of truth,
+zero state duplicated between socket and REST.
 """
 import os
 
@@ -36,12 +36,12 @@ socketio = SocketIO(async_mode="threading")
 
 
 def allowed_origins():
-    """Orígenes permitidos para el handshake (espejo del CORS REST).
+    """Allowed origins for the handshake (mirror of the REST CORS).
 
-    python-engineio no acepta regex en cors_allowed_origins, así que el
-    dominio del Codespace se construye con las env vars que inyecta el
-    propio GitHub (CODESPACE_NAME + dominio de forwarding). En Render
-    el front es same-origin y Render inyecta RENDER_EXTERNAL_URL.
+    python-engineio doesn't accept regex in cors_allowed_origins, so the
+    Codespace domain is built from the env vars GitHub itself injects
+    (CODESPACE_NAME + forwarding domain). On Render the frontend is
+    same-origin and Render injects RENDER_EXTERNAL_URL.
     """
     allowed = [
         "http://localhost:3000",
@@ -60,11 +60,11 @@ def allowed_origins():
 
 
 def _identity_from_handshake():
-    """user_id (str) sacado del JWT de la cookie httpOnly, o None.
+    """user_id (str) taken from the httpOnly cookie's JWT, or None.
 
-    Vía alternativa para clientes API sin cookie (p. ej. probar el
-    socket desde un script): query string ?token=<jwt del body del
-    login>.
+    Alternative path for API clients without a cookie (e.g. testing the
+    socket from a script): query string ?token=<jwt from the login
+    body>.
     """
     token = request.cookies.get("sq_access_token") or request.args.get("token")
     if not token:
@@ -75,9 +75,9 @@ def _identity_from_handshake():
         return None
 
 
-# Tanda 7T — mapa sid → user_id de las conexiones vivas. Permite que
-# los handlers de eventos del cliente (p. ej. chat:typing) sepan QUIÉN
-# emite sin re-validar el JWT en cada evento.
+# Batch 7T — map of sid → user_id for live connections. Lets the
+# client event handlers (e.g. chat:typing) know WHO is emitting
+# without re-validating the JWT on every event.
 _sid_uid = {}
 
 
@@ -85,7 +85,7 @@ _sid_uid = {}
 def handle_connect(auth=None):
     identity = _identity_from_handshake()
     if not identity:
-        # False rechaza el handshake — el cliente no queda suscrito a nada.
+        # False rejects the handshake — the client isn't subscribed to anything.
         return False
     _sid_uid[request.sid] = identity
     join_room("user_{}".format(identity))
@@ -96,10 +96,10 @@ def handle_disconnect(*args):
     _sid_uid.pop(request.sid, None)
 
 
-# Tanda 7T — Typing indicator. El cliente emite chat:typing {room_id}
-# (throttled a 1 cada 2 s en services/socket.js); validamos que el
-# emisor es miembro REAL de la sala y reenviamos al resto de miembros.
-# Efímero a propósito: no toca la base de datos más que para validar.
+# Batch 7T — Typing indicator. The client emits chat:typing {room_id}
+# (throttled to once every 2 s in services/socket.js); we check that the
+# sender is a REAL member of the room and forward it to the other members.
+# Ephemeral on purpose: it only touches the database to validate.
 @socketio.on("chat:typing")
 def handle_typing(data=None):
     uid = _sid_uid.get(request.sid)
@@ -111,9 +111,9 @@ def handle_typing(data=None):
     except (TypeError, ValueError):
         return
 
-    # Import local para evitar el ciclo routes → sockets → models en
-    # tiempo de carga (models no importa sockets, pero mantenemos el
-    # patrón defensivo de este módulo).
+    # Local import to avoid the routes → sockets → models cycle at load
+    # time (models doesn't import sockets, but we keep this module's
+    # defensive pattern).
     from api.models import db, ChatRoom, User
 
     room = db.session.get(ChatRoom, room_id)
@@ -139,7 +139,7 @@ def handle_typing(data=None):
 
 
 def emit_to_user(user_id, event, payload=None):
-    """Emisión best-effort: un fallo del socket JAMÁS rompe la request HTTP."""
+    """Best-effort emit: a socket failure NEVER breaks the HTTP request."""
     try:
         socketio.emit(event, payload or {}, to="user_{}".format(user_id))
     except Exception:

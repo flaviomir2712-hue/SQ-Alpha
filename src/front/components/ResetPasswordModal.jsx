@@ -3,21 +3,21 @@ import { Modal, Form, Button, Alert, Spinner } from "react-bootstrap";
 import { FiAtSign, FiMail, FiCheckCircle } from "react-icons/fi";
 
 // ════════════════════════════════════════════════════════════════
-// ResetPasswordModal — Tanda 7E (email-link flow)
+// ResetPasswordModal — Batch 7E (email-link flow)
 // ════════════════════════════════════════════════════════════════
 //
-// Sustituye el flujo MVP "directo" (cualquiera con un username podía
-// cambiar la contraseña — el disclaimer ámbar que vivía aquí ya no es
-// necesario). Ahora este modal solo PIDE el link:
+// Replaces the "direct" MVP flow (anyone with a username could change
+// the password — the amber disclaimer that used to live here is no
+// longer needed). This modal now only REQUESTS the link:
 //
-//   1. El usuario escribe su email o username.
-//   2. POST /api/password-recovery → el backend envía un email con un
-//      link firmado (caduca en 1 h) a la dirección de la cuenta.
-//   3. El link abre /reset-password/<token> (página ResetPassword.jsx)
-//      donde se elige la contraseña nueva.
+//   1. The user types their email or username.
+//   2. POST /api/password-recovery → the backend sends an email with a
+//      signed link (expires in 1 h) to the account's address.
+//   3. The link opens /reset-password?token=… (the ResetPassword.jsx
+//      page), where the new password is chosen.
 //
-// El backend SIEMPRE responde 200 exista o no la cuenta (anti
-// user-enumeration), así que el mensaje de éxito es neutro a propósito.
+// The backend ALWAYS answers 200 whether or not the account exists
+// (anti user-enumeration), so the success message is neutral on purpose.
 // ════════════════════════════════════════════════════════════════
 
 const MODAL_CSS = `

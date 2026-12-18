@@ -1,18 +1,18 @@
 // src/front/services/socket.js
 //
-// Tanda 7F — Cliente Socket.IO (singleton).
+// Batch 7F — Socket.IO client (singleton).
 //
-// La autenticación del handshake es la cookie httpOnly sq_access_token
-// (Tanda 7D): withCredentials hace que el navegador la adjunte solo.
-// Si no hay sesión, getSocket() devuelve null y los consumidores
-// simplemente no se suscriben (su polling de fallback sigue activo).
+// The handshake is authenticated by the httpOnly cookie sq_access_token
+// (Batch 7D): withCredentials makes the browser attach it on its own.
+// With no session, getSocket() returns null and consumers simply don't
+// subscribe (their fallback polling stays active).
 //
-// Eventos que emite el backend a la sala personal user_<id>:
-//   "notification:new"  {type}     → refetch de /notifications
-//   "chat:message"      {room_id}  → refetch de rooms / mensajes
+// Events the backend emits to the personal room user_<id>:
+//   "notification:new"  {type}     → refetch /notifications
+//   "chat:message"      {room_id}  → refetch rooms / messages
 //
-// Patrón ping→refetch: el socket solo AVISA; los datos siempre se piden
-// por la API REST normal. Una única fuente de verdad.
+// Ping→refetch pattern: the socket only ANNOUNCES; data is always
+// requested through the normal REST API. A single source of truth.
 
 import { io } from "socket.io-client";
 import { isLoggedIn } from "./auth";
@@ -27,15 +27,15 @@ export const getSocket = () => {
   socket = io(BASE, {
     // Adjunta la cookie httpOnly en el handshake (polling y upgrade).
     withCredentials: true,
-    // Intenta WebSocket primero; si el proxy/worker no lo soporta,
-    // socket.io cae a long-polling automáticamente.
+    // Tries WebSocket first; if the proxy/worker doesn't support it,
+    // socket.io falls back to long-polling automatically.
     transports: ["websocket", "polling"],
   });
   return socket;
 };
 
-// Llamar en el logout: cierra la conexión y olvida el singleton para
-// que el siguiente login cree una conexión con la cookie nueva.
+// Call on logout: closes the connection and forgets the singleton so
+// the next login creates a connection with the new cookie.
 export const disconnectSocket = () => {
   if (socket) {
     try { socket.disconnect(); } catch (_) { /* ignore */ }
@@ -44,28 +44,28 @@ export const disconnectSocket = () => {
 };
 
 // ─────────────────────────────────────────────────────────────
-// Tanda 7F2 — evento DOM local "los eventos cambiaron".
+// Batch 7F2 — local DOM event "the events changed".
 //
-// Complemento del ping "event:changed" del socket: cuando ESTE mismo
-// navegador crea/edita un evento desde un modal que no vive en el mapa
-// (p. ej. el "+" del pill nav, cuyo EventModal está en ButtonNavbar),
-// se dispara este evento de window y Mapview refetchea al instante —
-// garantizado incluso si el socket está caído. Mismo patrón
-// bump-and-listen que SHOW_PROFILE_EVENT / SHOW_ONBOARDING_EVENT.
+// Complements the socket's "event:changed" ping: when THIS browser
+// creates/edits an event from a modal that doesn't live on the map
+// (e.g. the pill nav's "+", whose EventModal is in ButtonNavbar), this
+// window event fires and Mapview refetches instantly — guaranteed even
+// if the socket is down. Same bump-and-listen pattern as
+// SHOW_PROFILE_EVENT / SHOW_ONBOARDING_EVENT.
 export const EVENTS_CHANGED_EVENT = "sq:events-changed";
 
 export const announceEventsChanged = () => {
   try {
     window.dispatchEvent(new Event(EVENTS_CHANGED_EVENT));
-  } catch (_) { /* SSR/tests: sin window, sin problema */ }
+  } catch (_) { /* SSR/tests: no window, no problem */ }
 };
 
 // ─────────────────────────────────────────────────────────────
-// Tanda 7T — Typing indicator. Se llama desde el onChange del input
-// de cada chat; throttle de 2 s por sala para que teclear rápido no
-// dispare un evento por pulsación. El servidor valida la membresía y
-// reenvía "chat:typing" {room_id, user_id, username} al resto de
-// miembros, que lo muestran ~3 s.
+// Batch 7T — Typing indicator. Called from each chat input's
+// onChange; throttled to once every 2 s per room so typing fast
+// doesn't fire an event per keystroke. The server validates
+// membership and forwards "chat:typing" {room_id, user_id, username}
+// to the other members, who show it for ~3 s.
 const TYPING_THROTTLE_MS = 2000;
 const lastTypingSentAt = {};
 

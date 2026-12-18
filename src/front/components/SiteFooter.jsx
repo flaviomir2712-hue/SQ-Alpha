@@ -1,24 +1,20 @@
 import { Link, useLocation } from "react-router-dom";
 
 // ════════════════════════════════════════════════════════════════
-// SiteFooter — footer compacto con enlaces legales obligatorios
+// SiteFooter — compact footer with the required legal links
 // ════════════════════════════════════════════════════════════════
 //
-// Se monta en Layout.jsx después del <main>. Aparece en todas las
-// páginas EXCEPTO:
-//   - "/"            → la landing tiene su propio footer (lp-footer)
-//   - "/app", "/map" → el mapa es fullscreen, el footer estaría
-//                     siempre fuera de pantalla; los enlaces
-//                     legales son accesibles desde el menú
-//                     hamburger del Navbar en esas vistas.
+// Mounted in Layout.jsx after <main>. Shows on every page EXCEPT:
+//   - "/"            → the landing page has its own footer (lp-footer)
+//   - "/app", "/map" → the map is fullscreen, so the footer would
+//                     always be off-screen; the legal links are
+//                     reachable from the Navbar's hamburger menu
+//                     on those views.
 //
-// El footer va por DEBAJO del contenido scrollable. La pill
-// bottom-nav (.sq-bottom-nav, position:fixed) flota encima,
-// pero como las páginas con footer ya reservan padding-bottom
-// para la pill, no hay colisión.
-//
-// NOTA: este componente es DISTINTO del legacy Footer.jsx
-// (que era código muerto importado pero no renderizado).
+// The footer sits BELOW the scrollable content. The bottom-nav pill
+// (.sq-bottom-nav, position:fixed) floats on top, but since pages
+// with a footer already reserve padding-bottom for the pill,
+// there's no collision.
 // ════════════════════════════════════════════════════════════════
 
 const FOOTER_CSS = `
@@ -27,8 +23,8 @@ const FOOTER_CSS = `
   border-top: 1px solid var(--sq-line);
   color: var(--sq-text-2);
   padding: 1.25rem 1rem;
-  /* Margen inferior para que la pill bottom-nav flotante (con
-     bottom: 1rem + safe-area) no tape el copyright. */
+  /* Bottom margin so the floating bottom-nav pill (with
+     bottom: 1rem + safe-area) doesn't cover the copyright. */
   margin-bottom: calc(90px + env(safe-area-inset-bottom));
   font-size: 0.82rem;
 }
@@ -78,9 +74,9 @@ const FOOTER_CSS = `
 }
 `;
 
-// Rutas en las que ocultamos el footer (mapa fullscreen + landing).
-// Landing ya tiene su propio footer. Mapa no scrollea, los links
-// legales están accesibles desde el hamburger menu del Navbar.
+// Routes where we hide the footer (fullscreen map + landing).
+// The landing page has its own footer. The map doesn't scroll; the
+// legal links are reachable from the Navbar's hamburger menu.
 const HIDE_ON_PATHS = ["/", "/app", "/map"];
 
 export const SiteFooter = () => {
@@ -93,9 +89,9 @@ export const SiteFooter = () => {
     <>
       <style>{FOOTER_CSS}</style>
 
-      {/* SEMÁNTICA: <footer role="contentinfo"> es el patrón estándar
-          para el pie de página de la web. Asistivos lo anuncian como
-          "footer" o "información de contenido". */}
+      {/* SEMANTICS: <footer role="contentinfo"> is the standard pattern
+          for a website's footer. Assistive tech announces it as
+          "footer" or "content information". */}
       <footer className="sq-site-footer" role="contentinfo" aria-label="Site footer">
         <div className="sq-site-footer-inner">
           <ul className="sq-site-footer-links">

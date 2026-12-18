@@ -2,33 +2,33 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Form, Spinner, Badge } from "react-bootstrap";
 import {
-  FiCompass, FiX, FiSearch, FiMapPin, FiCalendar,
+  FiCompass, FiX, FiMapPin, FiCalendar,
   FiExternalLink, FiPlus, FiNavigation, FiStar, FiBriefcase,
 } from "react-icons/fi";
 
 import { api } from "../services/api";
-// Onboarding interactivo — señal "buscó en Discover" (near me / city).
+// Interactive onboarding — "searched in Discover" signal (near me / city).
 import { announceTourAction, TOUR_ACTIONS } from "../services/tour";
 
 // ════════════════════════════════════════════════════════════════
-// DiscoverPanel — Tanda 7X
+// DiscoverPanel — Batch 7X
 // ════════════════════════════════════════════════════════════════
 //
-// Panel desplegable SOBRE el mapa (no es una página): muestra eventos
-// del mundo real (Ticketmaster hoy; más proveedores mañana — el backend
-// normaliza todo a un esquema común en /api/discover/events).
+// Panel that slides OVER the map (it's not a page): shows real-world
+// events (Ticketmaster today; more providers tomorrow — the backend
+// normalises everything to a common schema at /api/discover/events).
 //
-//   - Modo "Near me": usa el GPS del mapa (prop userCenter) + radio.
-//   - Modo "City":    búsqueda por ciudad → planear viajes.
-//   - Filtros: keyword, categoría, fechas, precio máx (client-side).
-//   - Click en una card  → onPreview(ev)    → el mapa hace flyTo.
-//   - Botón "+ SideQuest" → onCreateFrom(ev) → abre el EventModal de
-//     siempre PRE-RELLENADO (título, resumen, fecha, hora, dirección,
-//     coordenadas, imagen) — el usuario edita lo que quiera e invita
-//     a sus friends. El evento externo se convierte en quest propio.
+//   - "Near me" mode: uses the map's GPS (userCenter prop) + radius.
+//   - "City" mode:    search by city → plan trips.
+//   - Filters: keyword, category, dates, max price (client-side).
+//   - Click on a card    → onPreview(ev)    → the map does flyTo.
+//   - "+ SideQuest" button → onCreateFrom(ev) → opens the usual
+//     EventModal PREFILLED (title, summary, date, time, address,
+//     coordinates, image) — the user edits what they want and invites
+//     their friends. The external event becomes their own quest.
 //
-// Desktop: drawer lateral izquierdo. Móvil: full-screen bajo el navbar.
-// Styles mirror EventModal (same dark-mode tokens: var(--sq-surface) / var(--sq-line) /
+// Desktop: left side drawer. Mobile: full screen below the navbar.
+// Styles mirror EventModal (same theme tokens: var(--sq-surface) / var(--sq-line) /
 // var(--sq-bg-2) / var(--sq-indigo) / var(--sq-text-2) / var(--sq-text)).
 // ════════════════════════════════════════════════════════════════
 
@@ -37,7 +37,7 @@ const PANEL_CSS = `
   position: absolute;
   top: 12px; left: 12px; bottom: 12px;
   width: min(400px, calc(100vw - 24px));
-  z-index: 1035;                      /* sobre el mapa, bajo modales (1050) */
+  z-index: 1035;                      /* over the map, under modals (1050) */
   display: flex; flex-direction: column;
   background: rgba(var(--sq-bg-rgb), 0.97); /* matches EventModal var(--sq-surface), frosted over the map */
   border: 1px solid var(--sq-line);
@@ -161,13 +161,6 @@ body.sq-discover-open .sq-bottom-nav { display: none; }
   border-color: var(--sq-indigo) !important; color: var(--sq-text-strong) !important;
 }
 
-/* ── Search button — matches EventModal primary gradient ── */
-.sq-discover-search-btn {
-  background: linear-gradient(135deg, var(--sq-grad-b), var(--sq-indigo-strong)) !important;
-  border: none !important; font-weight: 600;
-  font-size: 0.84rem !important;
-}
-
 /* ── Results list ── */
 .sq-discover-results { flex: 1; overflow-y: auto; padding: 0.6rem 0.8rem 0.8rem; }
 .sq-discover-results::-webkit-scrollbar { width: 0; }
@@ -266,11 +259,11 @@ const fmtPrice = (ev) => {
 const fmtWhen = (ev) =>
   [ev.date, ev.time].filter(Boolean).join(" · ") || "Date TBA";
 
-// ── Tanda 7X2 — Geocodificación ligera vía Nominatim (mismo proveedor
-// que ya usa EventModal). Resuelve:
-//   - ciudad → coordenadas + país  (modo viaje: habilita PredictHQ y
-//     los festivos del país de destino)
-//   - coords → país               (modo near me: festivos locales)
+// ── Batch 7X2 — Lightweight geocoding via Nominatim (same provider
+// EventModal already uses). Resolves:
+//   - city → coordinates + country  (travel mode: enables PredictHQ and
+//     the destination country's holidays)
+//   - coords → country             (near me mode: local holidays)
 const geocodeCity = async (name) => {
   try {
     const res = await fetch(
@@ -290,9 +283,9 @@ const geocodeCity = async (name) => {
   }
 };
 
-// Tanda 7X3 — además del país, el NOMBRE de la ciudad: lo necesita
-// HasData/Google Events (búsqueda textual "events in <place>") en modo
-// near-me, donde no hay ciudad tecleada. zoom=10 para acertar la ciudad.
+// Batch 7X3 — besides the country, the city NAME: HasData/Google Events
+// needs it (text search "events in <place>") in near-me mode, where
+// no city was typed. zoom=10 to get the city right.
 const reverseGeo = async (lat, lng) => {
   try {
     const res = await fetch(
@@ -312,10 +305,10 @@ const reverseGeo = async (lat, lng) => {
 export const DiscoverPanel = ({
   show,
   onClose,
-  userCenter,          // [lat, lng] | null — GPS que ya gestiona Mapview
-  onPreview,           // (ev) => void — el mapa hace flyTo + marcador
-  onCreateFrom,        // (ev) => void — abre EventModal pre-rellenado
-  variant = "overlay", // "overlay" (sobre el mapa) | "page" (full /discover)
+  userCenter,          // [lat, lng] | null — GPS already managed by Mapview
+  onPreview,           // (ev) => void — the map does flyTo + marker
+  onCreateFrom,        // (ev) => void — opens EventModal prefilled
+  variant = "overlay", // "overlay" (over the map) | "page" (full /discover)
 }) => {
   const [mode, setMode] = useState(userCenter ? "near" : "city");
   const [city, setCity] = useState("");
@@ -325,9 +318,9 @@ export const DiscoverPanel = ({
   const [dateTo, setDateTo] = useState("");
   const [radius, setRadius] = useState(40);
   const [maxPrice, setMaxPrice] = useState("");
-  // Tanda 7X5 — los eventos sin fecha (sobre todo de Google) llegan
-  // marcados `incomplete` por el backend; ocultos por defecto, visibles
-  // con este toggle ("missed details").
+  // Batch 7X5 — events without a date (mostly from Google) arrive
+  // flagged `incomplete` by the backend; hidden by default, visible
+  // with this toggle ("missed details").
   const [showIncomplete, setShowIncomplete] = useState(false);
 
   const [results, setResults] = useState([]);
@@ -337,8 +330,8 @@ export const DiscoverPanel = ({
   const [error, setError] = useState(null);
   const didAutoSearchRef = useRef(false);
 
-  // Creators view — recupera el acceso a los perfiles públicos de
-  // business / influencer (que se había ido al quitar el toggle).
+  // Creators view — brings back access to the public business /
+  // influencer profiles (it was lost when the toggle was removed).
   const navigate = useNavigate();
   const [view, setView] = useState("events");            // "events" | "creators"
   const [creatorQ, setCreatorQ] = useState("");
@@ -348,13 +341,13 @@ export const DiscoverPanel = ({
   const [creatorSearched, setCreatorSearched] = useState(false);
   const creatorDebounceRef = useRef(null);
 
-  // Tanda 7X2 — cachés de geocodificación (una llamada a Nominatim por
-  // ciudad/posición, no una por búsqueda).
+  // Batch 7X2 — geocoding caches (one Nominatim call per city/position,
+  // not one per search).
   const cityGeoCacheRef = useRef({});
   const nearGeoRef = useRef(null);
 
-  // Tanda 7X2 — mientras el panel está abierto, ocultamos la pill nav
-  // (mismo patrón que body.modal-open de los modales Bootstrap).
+  // Batch 7X2 — while the panel is open, we hide the pill nav (same
+  // pattern as the Bootstrap modals' body.modal-open).
   useEffect(() => {
     if (!show || variant !== "overlay") return;
     document.body.classList.add("sq-discover-open");
@@ -389,8 +382,8 @@ export const DiscoverPanel = ({
     const p = new URLSearchParams();
     if (mode === "city" && city.trim()) {
       p.set("city", city.trim());
-      // Coordenadas geocodificadas: habilitan PredictHQ en modo viaje
-      // (Ticketmaster sigue usando `city`, que le funciona mejor).
+      // Geocoded coordinates: they enable PredictHQ in travel mode
+      // (Ticketmaster keeps using `city`, which works better for it).
       if (geo?.lat != null) {
         p.set("lat", geo.lat);
         p.set("lng", geo.lng);
@@ -429,7 +422,7 @@ export const DiscoverPanel = ({
       setResults((prev) => (pageN === 0 ? list : [...prev, ...list]));
       setTotal(data.total || list.length);
       setPage(pageN);
-      // Onboarding: una búsqueda lograda en cada modo cumple su paso del tour.
+      // Onboarding: a successful search in each mode completes its tour step.
       announceTourAction(
         mode === "near" ? TOUR_ACTIONS.DISCOVER_NEAR : TOUR_ACTIONS.DISCOVER_TRIP
       );
@@ -440,8 +433,8 @@ export const DiscoverPanel = ({
     }
   };
 
-  // Al abrir con GPS: por defecto modo "Near me" (una vez por sesión de panel).
-  // La búsqueda en sí la dispara el efecto de auto-búsqueda de abajo.
+  // On open with GPS: "Near me" mode by default (once per panel session).
+  // The search itself is fired by the auto-search effect below.
   useEffect(() => {
     if (!show) {
       didAutoSearchRef.current = false;
@@ -455,9 +448,9 @@ export const DiscoverPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, userCenter]);
 
-  // Sin botón Search: auto-búsqueda (debounced) al cambiar filtros o modo —
-  // igual en overlay (desktop) y en página (móvil). Solo dispara con destino
-  // válido: GPS para "Near me", una ciudad escrita para "City / trip".
+  // No Search button: auto-search (debounced) when filters or mode change —
+  // same in the overlay (desktop) and the page (mobile). Only fires with a
+  // valid destination: GPS for "Near me", a typed city for "City / trip".
   useEffect(() => {
     if (!show || view !== "events") return;
     if (mode === "near" && !userCenter) return;
@@ -467,7 +460,7 @@ export const DiscoverPanel = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, view, mode, q, dateFrom, dateTo, category, radius, city, userCenter]);
 
-  // Búsqueda de creators (debounced) por nombre + tipo.
+  // Creator search (debounced) by name + type.
   useEffect(() => {
     if (view !== "creators") return;
     if (creatorDebounceRef.current) clearTimeout(creatorDebounceRef.current);
@@ -492,10 +485,10 @@ export const DiscoverPanel = ({
 
   if (!show) return null;
 
-  // Filtros client-side (los proveedores no filtran por precio ni por
-  // completitud en servidor):
-  //   - precio: oculta lo que SUPERA el máximo; lo sin precio se queda.
-  //   - incompletos (sin fecha): ocultos salvo que el toggle esté ON.
+  // Client-side filters (providers don't filter by price or completeness
+  // on the server):
+  //   - price: hides what EXCEEDS the max; items without a price stay.
+  //   - incomplete (no date): hidden unless the toggle is ON.
   const incompleteCount = results.filter((ev) => ev.incomplete).length;
   const visible = results.filter((ev) => {
     if (!showIncomplete && ev.incomplete) return false;
@@ -621,14 +614,14 @@ export const DiscoverPanel = ({
           </div>
         </div>
 
-        {/* Sin botón Search: la búsqueda es automática (onChange + clic de modo).
-            Solo dejamos un indicador de carga para la primera página. */}
+        {/* No Search button: searching is automatic (onChange + mode click).
+            We only keep a loading indicator for the first page. */}
         {loading && page === 0 && (
           <div className="text-center py-2"><Spinner size="sm" animation="border" /></div>
         )}
 
-        {/* Tanda 7X5 — "missed details": mostrar eventos sin fecha
-            (sobre todo de Google). Solo aparece si los hay. */}
+        {/* Batch 7X5 — "missed details": show events without a date
+            (mostly from Google). Only appears if there are any. */}
         {incompleteCount > 0 && (
           <Form.Check
             type="switch"
@@ -753,8 +746,8 @@ export const DiscoverPanel = ({
                   onClick={(e) => { e.stopPropagation(); onCreateFrom && onCreateFrom(ev); }}
                   title="See full details and create a SideQuest event here to invite your friends"
                 >
-                  {/* "(infos)" avisa de que al abrir se ven más detalles
-                      (la descripción completa, no cabe en la card). */}
+                  {/* "(infos)" signals that opening it shows more details
+                      (the full description doesn't fit in the card). */}
                   <FiPlus /> SideQuest <span className="opacity-75">(infos)</span>
                 </Button>
               </div>

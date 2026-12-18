@@ -11,11 +11,11 @@ import { Mapview } from "../components/Mapview";
 // or EventModal here either; that previously caused the modal to
 // open twice on every marker click.
 //
-// SEMÁNTICA / SEO: el mapa por sí solo no es scrapable por Google,
-// así que añadimos un <h1> invisible (.visually-hidden = Bootstrap)
-// para que el crawler tenga un título de página claro. Los lectores
-// de pantalla lo leen también ("estás en la página principal — mapa
-// de eventos cerca de ti"). El usuario vidente no lo ve.
+// SEMANTICS / SEO: the map on its own isn't scrapable by Google,
+// so we add an invisible <h1> (.visually-hidden = Bootstrap) so the
+// crawler has a clear page title. Screen readers read it too ("you're
+// on the main page — map of events near you"). Sighted users don't
+// see it.
 export const Home = () => {
 	return (
 		<div className="home-page">

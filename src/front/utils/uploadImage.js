@@ -1,15 +1,15 @@
 // Limits per-context — change here, applies everywhere.
 const LIMITS = {
-  profile: { maxSide: 512,  quality: 0.85 },   // avatar pequeño
+  profile: { maxSide: 512,  quality: 0.85 },   // small avatar
   event:   { maxSide: 1600, quality: 0.85 },   // portada grande
   chat:    { maxSide: 1280, quality: 0.82 },   // foto en chat
 };
 
 const API = import.meta.env.VITE_BACKEND_URL;
 
-// Comprime con canvas y devuelve dataURL base64.
-// Maneja archivos hasta ~25 MB (el browser puede leerlos).
-// Después de comprimir un iPhone 4MB → ~250 KB.
+// Compresses with a canvas and returns a base64 dataURL.
+// Handles files up to ~25 MB (the browser can read them).
+// After compression a 4MB iPhone photo → ~250 KB.
 export const compressImage = (file, kind = "chat") =>
   new Promise((resolve, reject) => {
     const cfg = LIMITS[kind] || LIMITS.chat;
@@ -34,18 +34,19 @@ export const compressImage = (file, kind = "chat") =>
   });
 
 // ─────────────────────────────────────────────────────────────
-// Tanda 7V — Cloudinary. Hasta ahora el dataURL base64 se guardaba
-// DIRECTO en la base de datos y volvía completo en cada respuesta de
-// la API (un GET /events con fotos pesaba megas). Ahora se sube una
-// vez al backend (POST /api/upload → Cloudinary) y en la base solo se
-// guarda la URL hosteada (~100 bytes, servida por CDN con caché).
+// Batch 7V — Cloudinary. The base64 dataURL used to be stored
+// STRAIGHT in the database and came back in full in every API
+// response (a GET /events with photos weighed megabytes). It's now
+// uploaded once to the backend (POST /api/upload → Cloudinary) and
+// the database stores only the hosted URL (~100 bytes, served by a
+// CDN with caching).
 //
-// La autenticación (cookie httpOnly + X-CSRF-TOKEN) la añade el parche
-// global de fetch (services/auth.js).
+// Authentication (httpOnly cookie + X-CSRF-TOKEN) is added by the
+// global fetch patch (services/auth.js).
 // ─────────────────────────────────────────────────────────────
 
-// Sube un dataURL ya preparado. kind ∈ profile | event | chat | audio.
-// Devuelve la URL hosteada. Lanza si el backend no puede subir.
+// Uploads an already-prepared dataURL. kind ∈ profile | event | chat | audio.
+// Returns the hosted URL. Throws if the backend can't upload.
 export const uploadMedia = async (dataUrl, kind = "chat") => {
   const res = await fetch(`${API}/api/upload`, {
     method: "POST",
@@ -57,10 +58,10 @@ export const uploadMedia = async (dataUrl, kind = "chat") => {
   return data.url;
 };
 
-// Conveniencia para imágenes: comprime con canvas y sube en un paso.
-// Si la subida falla (p. ej. CLOUDINARY_URL sin configurar), devuelve
-// el base64 comprimido como fallback — la app sigue funcionando en
-// modo legacy, solo sin la optimización.
+// Convenience for images: compress with a canvas and upload in one step.
+// If the upload fails (e.g. CLOUDINARY_URL not configured), returns
+// the compressed base64 as a fallback — the app keeps working in
+// legacy mode, just without the optimisation.
 export const compressAndUpload = async (file, kind = "chat") => {
   const dataUrl = await compressImage(file, kind);
   try {
@@ -71,35 +72,3 @@ export const compressAndUpload = async (file, kind = "chat") => {
   }
 };
 
-// Lee un File/Blob como dataURL base64 SIN tocarlo (a diferencia de
-// compressImage, que lo re-dibuja en un canvas). Necesario para los PDF:
-// un PDF no se puede cargar en un <img>, así que la ruta de canvas lo
-// rompería.
-const fileToDataUrl = (file) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-
-// Sube un DOCUMENTO de prueba/justificante: acepta imagen O PDF.
-//   - Imagen → ruta optimizada de siempre (compressAndUpload).
-//   - PDF    → se lee tal cual y se sube sin comprimir (el backend lo
-//              sube como resource_type="raw" para que sea visualizable).
-// Fallback a base64 si Cloudinary falla, igual que compressAndUpload.
-export const uploadDocument = async (file, kind = "proof") => {
-  const isPdf =
-    file?.type === "application/pdf" || /\.pdf$/i.test(file?.name || "");
-  if (!isPdf) return compressAndUpload(file, kind);
-
-  const dataUrl = await fileToDataUrl(file);
-  try {
-    return await uploadMedia(dataUrl, kind);
-  } catch (err) {
-    console.warn("[uploadImage] PDF upload failed, using base64 fallback:", err?.message);
-    return dataUrl;
-  }
-};
-
-export default compressImage;

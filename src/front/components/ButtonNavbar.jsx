@@ -12,7 +12,6 @@ import {
 import {
   FiHome,
   FiPlus,
-  FiMessageSquare,
   FiCompass,
   FiUser,
   FiCalendar,
@@ -28,21 +27,19 @@ import {
   ProfileStyles, ExpRing, ActivityChip, InlineStats, AttendanceClaims, LastEventCard,
   AppearanceSwitch,
 } from "./ProfileParts";
-import useGlobalReducer from "../hooks/useGlobalReducer";
-// Tanda 7D — señal de sesión basada en el user persistido (el JWT vive
-// en una cookie httpOnly).
+// Batch 7D — session signal based on the persisted user (the JWT lives
+// in an httpOnly cookie).
 import { isLoggedIn } from "../services/auth";
 import { adoptAccountTheme } from "../services/theme";
-// Tanda 7F2 — aviso local "los eventos cambiaron" para que Mapview
-// refetchee al crear desde el "+" del pill.
+// Batch 7F2 — local "the events changed" signal so Mapview refetches
+// when creating from the pill's "+".
 import { announceEventsChanged } from "../services/socket";
 
-// Tanda 7A — Swap con el Navbar: el acceso a "My Profile" se movió al
-// hamburger menu del Navbar y el pill de aquí abajo pasa a llevar a
-// /friends. El modal de perfil SIGUE viviendo en este componente
-// (siempre montado via Layout); el Navbar lo abre disparando este
-// evento custom — mismo patrón que SHOW_ONBOARDING_EVENT en
-// Onboarding.jsx.
+// Batch 7A — Swapped with the Navbar: "My Profile" moved to the Navbar's
+// hamburger menu and this pill down here now leads to /friends. The
+// profile modal STILL lives in this component (always mounted via
+// Layout); the Navbar opens it by firing this custom event — same
+// pattern as SHOW_ONBOARDING_EVENT in Onboarding.jsx.
 export const SHOW_PROFILE_EVENT = "sq:show-profile";
 
 // =====================================================
@@ -50,8 +47,8 @@ export const SHOW_PROFILE_EVENT = "sq:show-profile";
 // =====================================================
 const API = import.meta.env.VITE_BACKEND_URL;
 
-// Tanda 7D — la autenticación viaja en la cookie httpOnly + X-CSRF-TOKEN,
-// añadidos por el parche global de fetch (services/auth.js).
+// Batch 7D — authentication travels in the httpOnly cookie + X-CSRF-TOKEN,
+// added by the global fetch patch (services/auth.js).
 const authHeaders = () => ({
   "Content-Type": "application/json",
 });
@@ -149,40 +146,20 @@ const PROFILE_CSS = `
   color: var(--sq-on-accent);
 }
 
-/* Red counter badge for unread chat messages on the Chatroom pill —
-   mismo rol que el Badge bg="danger" del botón de mail del Navbar,
-   adaptado al estilo glassmorphism de la pill. */
-.sq-bottom-nav-badge {
-  position: absolute;
-  top: 2px;
-  right: 8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--sq-danger-strong);
-  color: var(--sq-on-accent);
-  font-size: 0.62rem;
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
-  border: 2px solid var(--sq-bg-2);
-}
-
 /* Hide when any Bootstrap modal is open */
 body.modal-open .sq-bottom-nav { display: none; }
 
-/* ── FIX bug #9 — Pill no cabe en iPhone SE (320px) ──────
-   Cálculo del ancho de la pill por defecto:
-     5 items: 4 normales (58px) + 1 create (50px) = 282px
+/* ── FIX bug #9 — The pill doesn't fit on an iPhone SE (320px) ──────
+   Default pill width:
+     5 items: 4 regular (58px) + 1 create (50px) = 282px
      gaps:    4 × 4px = 16px
      padding: 2 × 8.8px (0.55rem) = 17.6px
      border:  2 × 1px = 2px
-     TOTAL:   ~318px → cabe en 320 con 2px de margen, pero el
-     padding lateral del viewport (y el shadow) lo empuja fuera.
-   En <360px reducimos un poco todo para que entre cómodo y
-   quede igual de "tappable" (touch targets ≥40×40px guideline
-   de iOS HIG). 48×40 sigue siendo accesible. */
+     TOTAL:   ~318px → fits in 320 with 2px to spare, but the
+     viewport's side padding (and the shadow) push it out.
+   Below 360px we shrink everything a little so it fits comfortably
+   and stays just as tappable (≥40×40px touch targets, iOS HIG
+   guideline). 48×40 is still accessible. */
 @media (max-width: 359.98px) {
   .sq-bottom-nav {
     gap: 0.2rem;
@@ -271,7 +248,7 @@ const initials = (user) => {
   const f = (user.first_name || "").trim().charAt(0);
   const l = (user.last_name || "").trim().charAt(0);
   if (f || l) return `${f}${l}`.toUpperCase();
-  // RGPD: fallback al primer char del username, NUNCA del email.
+  // GDPR: fall back to the username's first character, NEVER the email's.
   return (user.username || "?").charAt(0).toUpperCase();
 };
 
@@ -280,10 +257,9 @@ const initials = (user) => {
 // =====================================================
 export const BottomNavbar = () => {
   const location = useLocation();
-  const { store } = useGlobalReducer();
 
-  // Tanda 7D — señal de sesión = user persistido (el JWT vive en una
-  // cookie httpOnly que JS no puede leer).
+  // Batch 7D — session signal = persisted user (the JWT lives in an
+  // httpOnly cookie that JS can't read).
   const isLogged = isLoggedIn();
   // Business & influencer accounts get a "My business" pill instead of
   // Friends (they have followers, not friends). Read from the cached user.
@@ -292,8 +268,8 @@ export const BottomNavbar = () => {
   })();
   const isBizOrInfluencer =
     cachedUser?.account_type === "business" || cachedUser?.account_type === "influencer";
-  // Phase 5b — "Manage" se muestra si el usuario puede gestionar algo
-  // (dueño/influencer o miembro de equipo). Lo resuelve /manage/scope.
+  // Phase 5b — "Manage" shows if the user can manage something
+  // (owner/influencer or team member). Resolved by /manage/scope.
   const [canManage, setCanManage] = useState(false);
   useEffect(() => {
     if (!isLogged) { setCanManage(false); return; }
@@ -309,12 +285,8 @@ export const BottomNavbar = () => {
       })
       .catch(() => {});
     return () => { cancelled = true; };
-    // Re-fetch al navegar (tras aceptar invitación) → "Manage" sin recargar.
+    // Re-fetch on navigation (after accepting an invitation) → "Manage" without reloading.
   }, [isLogged, location.pathname]);
-  // Total de mensajes de chat no leídos — lo mantiene fresco el poll de
-  // /chat/rooms del Navbar (cada 15s), ambos montados juntos en Layout.
-  const chatUnread = store.chatUnreadTotal || 0;
-
   const isActive = (path) => {
     if (path === "/") return location.pathname === "/";
     return location.pathname.startsWith(path);
@@ -323,9 +295,9 @@ export const BottomNavbar = () => {
   const [showProfile, setShowProfile] = useState(false);
   const [showQuest, setShowQuest] = useState(false);
 
-  // Tanda 7A — El Navbar (menú hamburguesa → "My Profile") abre el modal
-  // de perfil disparando SHOW_PROFILE_EVENT. Mismo patrón listen-and-open
-  // que usa Onboarding.jsx con su propio evento.
+  // Batch 7A — The Navbar (hamburger menu → "My Profile") opens the
+  // profile modal by firing SHOW_PROFILE_EVENT. Same listen-and-open
+  // pattern Onboarding.jsx uses with its own event.
   useEffect(() => {
     const open = () => setShowProfile(true);
     window.addEventListener(SHOW_PROFILE_EVENT, open);
@@ -343,22 +315,6 @@ export const BottomNavbar = () => {
 
   // Hidden <input type="file"> driven by the visible button below
   const photoInputRef = useRef(null);
-
-  // QUEST STATE (unchanged — local stub)
-  const [eventData, setEventData] = useState({
-    date: "",
-    time: "",
-    location: "",
-    details: "",
-    image: "",
-    invitedFriends: [],
-  });
-
-  const friends = [
-    { id: 1, name: "Sarah Kim", username: "@sarahk" },
-    { id: 2, name: "Lucas Reed", username: "@lucasr" },
-    { id: 3, name: "Mia Lopez", username: "@mial" },
-  ];
 
   // =====================================================
   // LOAD PROFILE when modal opens
@@ -411,9 +367,9 @@ export const BottomNavbar = () => {
     if (!file) return;
     // No hard size cap — compressImage reduces even a 25 MB iPhone shot to
     // ~250 KB. The browser's FileReader handles the original easily.
-    // Tanda 7V — compressAndUpload sube el resultado a Cloudinary y
-    // devuelve la URL hosteada (con fallback automático a base64 si la
-    // subida falla): en la base se guarda la URL, no megas de base64.
+    // Batch 7V — compressAndUpload uploads the result to Cloudinary and
+    // returns the hosted URL (with automatic fallback to base64 if the
+    // upload fails): the database stores the URL, not megabytes of base64.
     try {
       const { compressAndUpload } = await import("../utils/uploadImage");
       const url = await compressAndUpload(file, "profile");
@@ -464,37 +420,6 @@ export const BottomNavbar = () => {
     } finally {
       setProfileSaving(false);
     }
-  };
-
-  // =====================================================
-  // QUEST HANDLERS (unchanged)
-  // =====================================================
-  const handleQuestChange = (e) => {
-    setEventData({ ...eventData, [e.target.name]: e.target.value });
-  };
-
-  const handleQuestImage = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setEventData({ ...eventData, image: URL.createObjectURL(file) });
-    }
-  };
-
-  const toggleFriend = (id) => {
-    setEventData((prev) => {
-      const exists = prev.invitedFriends.includes(id);
-      return {
-        ...prev,
-        invitedFriends: exists
-          ? prev.invitedFriends.filter((f) => f !== id)
-          : [...prev.invitedFriends, id],
-      };
-    });
-  };
-
-  const createQuest = () => {
-    console.log("QUEST:", eventData);
-    setShowQuest(false);
   };
 
   // =====================================================
@@ -572,7 +497,7 @@ export const BottomNavbar = () => {
               <FiUsers size={22} />
             </Link>
 
-            {/* Phase 5a — Gestión pill for people who manage a business (team). */}
+            {/* Phase 5a — Manage pill for people who manage a business (team). */}
             {canManage && (
               <Link
                 to="/manage"
@@ -818,11 +743,11 @@ export const BottomNavbar = () => {
         prefillCoords={null}
         currentUser={JSON.parse(localStorage.getItem("user") || "null")}
         onSaved={() => {
-          // Tanda 7F2 — este callback estaba VACÍO: crear un evento desde
-          // el "+" del pill no refrescaba el mapa (Mapview solo refetchea
-          // con su propio modal). Ahora avisamos vía evento DOM local y
-          // Mapview refetchea al instante — y el resto de afectados
-          // recibe el ping "event:changed" por socket desde el backend.
+          // Batch 7F2 — this callback was EMPTY: creating an event from the
+          // pill's "+" didn't refresh the map (Mapview only refetches with its
+          // own modal). Now we announce it via a local DOM event and Mapview
+          // refetches instantly — and everyone else affected gets the
+          // "event:changed" ping over the socket from the backend.
           announceEventsChanged();
         }}
       />

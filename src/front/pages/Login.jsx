@@ -72,19 +72,19 @@ const AUTH_CSS = `
 .sq-auth-link:hover { color: var(--sq-pink); }
 `;
 
-// Tanda 7D — el JWT llega ahora en una cookie httpOnly (Set-Cookie del
-// backend, gestionada por el navegador): aquí ya NO se persiste ningún
-// token. setSession guarda solo el user (datos de UI) y el csrf_token
-// (anti-CSRF double-submit, inútil sin la cookie). El `token` que el
-// backend sigue devolviendo en el body es para Postman/clientes API y
-// se ignora a propósito.
+// Batch 7D — the JWT now arrives in an httpOnly cookie (the backend's
+// Set-Cookie, managed by the browser): NO token is persisted here.
+// setSession stores only the user (UI data) and the csrf_token
+// (double-submit anti-CSRF, useless without the cookie). The `token`
+// the backend still returns in the body is for Postman/API clients
+// and is ignored on purpose.
 
 export const Login = () => {
 	const navigate = useNavigate();
 	const { dispatch } = useGlobalReducer();
 
-	// Tanda 7E — el link de verificación del email redirige aquí con
-	// ?verified=1 (ok) o ?verified=0 (token inválido/caducado).
+	// Batch 7E — the email verification link redirects here with
+	// ?verified=1 (ok) or ?verified=0 (invalid/expired token).
 	const [searchParams] = useSearchParams();
 	const verified = searchParams.get("verified");
 
@@ -123,8 +123,8 @@ export const Login = () => {
 				return;
 			}
 
-			// Tanda 7D — la cookie httpOnly ya quedó guardada por el
-			// navegador (el fetch parcheado manda credentials: "include").
+			// Batch 7D — the browser has already stored the httpOnly
+			// cookie (the patched fetch sends credentials: "include").
 			setSession(data.user, data.csrf_token);
 			dispatch({ type: "set_user", payload: data.user });
 			navigate("/app");
@@ -151,7 +151,7 @@ export const Login = () => {
 						</h2>
 						<p className="text-center text-secondary mb-4">Welcome back to your SideQuest!</p>
 
-						{/* Tanda 7E — resultado del click en el link del email */}
+						{/* Batch 7E — result of clicking the email link */}
 						{verified === "1" && (
 							<Alert variant="success">
 								Email confirmed! You can now log in.

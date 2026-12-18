@@ -19,56 +19,57 @@ import {
   FiX,
 } from "react-icons/fi";
 
-// Tanda 7D — señal de sesión basada en el user persistido (el JWT vive
-// en una cookie httpOnly).
+// Batch 7D — session signal based on the persisted user (the JWT lives
+// in an httpOnly cookie).
 import { isLoggedIn } from "../services/auth";
 import useGlobalReducer from "../hooks/useGlobalReducer";
-// Bus de señales del tour (acciones reales: crear/editar evento, pedir
-// amistad, buscar en Discover, abrir notificaciones).
+// Bus of tour signals (real actions: create/edit an event, send a
+// friend request, search in Discover, open notifications).
 import { TOUR_ACTION_EVENT, TOUR_ACTIONS } from "../services/tour";
-// El menú "My Profile" del Navbar dispara este mismo evento; lo
-// reutilizamos como señal de "abrió el perfil" (sin tocar nada más).
+// The Navbar's "My Profile" menu fires this same event; we reuse it
+// as the "opened the profile" signal (without touching anything else).
 import { SHOW_PROFILE_EVENT } from "./ButtonNavbar.jsx";
 
 // ════════════════════════════════════════════════════════════════
-// Onboarding interactivo — recorrido guiado por ACCIONES
+// Interactive onboarding — a guided walkthrough driven by ACTIONS
 // ════════════════════════════════════════════════════════════════
 //
-// A diferencia del tour anterior (un carrusel de diapositivas que solo
-// EXPLICABA), este motor descubre la app HACIENDO: resalta el botón
-// real con un halo + un globo con la instrucción, y SOLO avanza cuando
-// el usuario cumple la acción de verdad.
+// Unlike the previous tour (a slide carousel that only EXPLAINED),
+// this engine discovers the app by DOING: it highlights the real
+// button with a halo + a bubble with the instruction, and ONLY moves
+// on when the user really performs the action.
 //
-// "Híbrido / no bloquea": el overlay es pointer-events:none salvo el
-// propio globo, así la pantalla sigue 100% usable. El halo proyecta una
-// sombra (spotlight) que oscurece el resto SIN capturar clics.
+// "Hybrid / non-blocking": the overlay is pointer-events:none except
+// for the bubble itself, so the screen stays 100% usable. The halo
+// casts a shadow (spotlight) that darkens the rest WITHOUT capturing clicks.
 //
-// AUTO-MINIMIZE: en cuanto el usuario toca el botón resaltado (o se abre
-// el panel de Discover / un desplegable), el globo se encoge a una
-// pastilla en la esquina inferior derecha que no estorba — el halo sigue
-// marcando dónde actuar. Se reabre al avanzar de paso, al cambiar de
-// ruta o al tocar la pastilla. También hay un botón de minimizar manual.
+// AUTO-MINIMIZE: as soon as the user touches the highlighted button (or
+// the Discover panel / a dropdown opens), the bubble shrinks to a pill
+// in the bottom-right corner that stays out of the way — the halo keeps
+// marking where to act. It reopens when moving to the next step, when the
+// route changes or when the pill is tapped. There's also a manual
+// minimise button.
 //
-// NO OBLIGATORIO: cada paso de acción se puede saltar ("Skip this step")
-// y muestra un hint contextual para los casos sin datos (p. ej. un
-// usuario nuevo / el primer usuario sin amigos a quien añadir, GPS
-// denegado, o sin evento que editar). El tour NUNCA atasca.
+// NOT MANDATORY: every action step can be skipped ("Skip this step")
+// and shows a contextual hint for cases without data (e.g. a new
+// user / the very first user with no friends to add, GPS denied, or
+// no event to edit). The tour NEVER gets stuck.
 //
-// Cómo se detecta cada paso:
-//   - acción real  → evento de window "sq:tour-action" (services/tour.js)
-//                    disparado por EventModal / Friends / DiscoverPanel /
+// How each step is detected:
+//   - real action  → window event "sq:tour-action" (services/tour.js)
+//                    fired by EventModal / Friends / DiscoverPanel /
 //                    NotificationBell.
-//   - navegación   → la ruta cambia a /messages o /events.
-//   - perfil       → el evento ya existente sq:show-profile.
-//   - filtros      → cambian los valores mapFilter* del store global.
+//   - navigation   → the route changes to /messages or /events.
+//   - profile      → the existing sq:show-profile event.
+//   - filters      → the global store's mapFilter* values change.
 //
-// Persistencia en localStorage (v3): marca el tour como completado y
-// guarda el progreso para retomarlo donde se dejó. El item "Take the
-// tour" del Navbar dispara sq:show-onboarding y lo reabre desde el
-// principio.
+// Persistence in localStorage (v3): marks the tour as completed and
+// saves progress so it resumes where it was left. The Navbar's "Take
+// the tour" item fires sq:show-onboarding and reopens it from the
+// beginning.
 //
-// Se monta UNA vez en Layout.jsx → presente en toda la app. Internamente
-// decide cuándo mostrarse (logged-in + no completado + ruta apropiada).
+// Mounted ONCE in Layout.jsx → present across the whole app. Internally
+// it decides when to show (logged in + not completed + suitable route).
 // ════════════════════════════════════════════════════════════════
 
 const COMPLETED_KEY = "sq.onboarding.v3.completed";
@@ -76,38 +77,38 @@ const PROGRESS_KEY = "sq.onboarding.v3.step";
 
 const TOUR_EVENT = "sq:show-onboarding";
 
-// Superficies no-modales (panel Discover, desplegables Bootstrap) que,
-// al abrirse, minimizan el globo para no tapar lo que el usuario va a
-// usar. Los modales Bootstrap ya esconden TODO el overlay vía CSS
-// (body.modal-open) — no hace falta detectarlos aquí.
+// Non-modal surfaces (Discover panel, Bootstrap dropdowns) that, when
+// opened, minimise the bubble so it doesn't cover what the user is about
+// to use. Bootstrap modals already hide the WHOLE overlay via CSS
+// (body.modal-open) — no need to detect them here.
 const SURFACE_SELECTOR = ".sq-discover-panel, .dropdown-menu.show";
 
-// Rutas donde el overlay NO debe pintarse (auth / landing / legales).
-// Mantiene los flujos críticos limpios y respeta que los legales NO
-// forman parte del tour.
+// Routes where the overlay must NOT be drawn (auth / landing / legal).
+// Keeps the critical flows clean and respects that the legal pages are
+// NOT part of the tour.
 const HIDE_ON_PATHS = ["/", "/login", "/register", "/terms", "/privacy", "/legal"];
 
-// ── Definición de pasos ─────────────────────────────────────────
-// Cada paso:
-//   icon       → icono pequeño en la cabecera del globo
-//   title      → título
-//   body       → instrucción cuando el usuario YA está donde toca
-//   target     → selector CSS del elemento a resaltar (null = globo
-//                centrado, sin halo). Si hay varios candidatos se
-//                separan por coma: querySelector devuelve el 1º que
-//                exista (truco usado en Discover: FAB cerrado vs. el
-//                toggle del panel abierto).
-//   navHint    → { path, target, body } a mostrar cuando el usuario aún
-//                NO está en la ruta donde ocurre la acción: resalta la
-//                pestaña del nav que lleva ahí.
-//   skipHint   → línea muda (opcional) para los casos sin datos, junto
-//                al botón "Skip this step".
-//   completeOn → cómo se marca cumplido:
-//                  { kind: "manual" }            (botón Empezar / Finalizar)
-//                  { kind: "action", action }    (bus sq:tour-action)
-//                  { kind: "path",  path }       (la ruta empieza por path)
-//                  { kind: "profile" }           (evento sq:show-profile)
-//                  { kind: "filters" }           (cambia el store de filtros)
+// ── Step definitions ────────────────────────────────────────────
+// Each step:
+//   icon       → small icon in the bubble header
+//   title      → title
+//   body       → instruction when the user is ALREADY where it happens
+//   target     → CSS selector of the element to highlight (null = centred
+//                bubble, no halo). Several candidates are separated by
+//                commas: querySelector returns the 1st that exists
+//                (trick used in Discover: closed FAB vs. the open
+//                panel's toggle).
+//   navHint    → { path, target, body } to show when the user is NOT
+//                yet on the route where the action happens: highlights
+//                the nav tab that leads there.
+//   skipHint   → quiet line (optional) for cases without data, next to
+//                the "Skip this step" button.
+//   completeOn → how it's marked done:
+//                  { kind: "manual" }            (Start / Finish button)
+//                  { kind: "action", action }    (sq:tour-action bus)
+//                  { kind: "path",  path }       (the route starts with path)
+//                  { kind: "profile" }           (sq:show-profile event)
+//                  { kind: "filters" }           (the filter store changes)
 const STEPS = [
   {
     id: "welcome",
@@ -308,22 +309,22 @@ const ONB_CSS = `
   position: fixed;
   inset: 0;
   z-index: 1041;            /* sobre navs (1040), bajo modales Bootstrap (1050) */
-  pointer-events: none;     /* no bloquea: solo el globo/pastilla capturan clics */
+  pointer-events: none;     /* non-blocking: only the bubble/pill capture clicks */
 }
-/* Mientras hay un modal Bootstrap abierto (EventModal, perfil, chat),
-   el overlay del tour se esconde para no duplicar el oscurecido. */
+/* While a Bootstrap modal is open (EventModal, profile, chat), the
+   tour overlay hides so the darkening isn't doubled. */
 body.modal-open .sq-tour-layer { display: none; }
 
-/* Oscurecido a pantalla completa para los pasos centrados (sin target). */
+/* Full-screen darkening for centred steps (no target). */
 .sq-tour-dim {
   position: absolute;
   inset: 0;
   background: rgba(var(--sq-bg-rgb), 0.55);
 }
 
-/* Halo / spotlight alrededor del elemento resaltado. La 2ª sombra
-   (100vmax) oscurece TODO el resto sin capturar clics (pointer-events
-   none en la capa). */
+/* Halo / spotlight around the highlighted element. The 2nd shadow
+   (100vmax) darkens EVERYTHING else without capturing clicks
+   (pointer-events none on the layer). */
 .sq-tour-halo {
   position: fixed;
   border-radius: 14px;
@@ -336,8 +337,8 @@ body.modal-open .sq-tour-layer { display: none; }
   0%, 100% { box-shadow: 0 0 0 3px rgba(var(--sq-indigo-rgb), 0.95), 0 0 0 100vmax rgba(var(--sq-bg-rgb), 0.55); }
   50%      { box-shadow: 0 0 0 6px rgba(var(--sq-indigo-rgb), 0.55), 0 0 0 100vmax rgba(var(--sq-bg-rgb), 0.55); }
 }
-/* Cuando está minimizado, el halo deja de oscurecer (solo el anillo)
-   para que la pantalla quede libre mientras el usuario actúa. */
+/* When minimised, the halo stops darkening (ring only) so the
+   screen stays free while the user acts. */
 .sq-tour-halo.dimless {
   box-shadow: 0 0 0 3px var(--sq-indigo);
 }
@@ -388,7 +389,7 @@ body.modal-open .sq-tour-layer { display: none; }
 }
 .sq-tour-body strong { color: var(--sq-text-strong); }
 
-/* En pasos gated, recordatorio de que el tour avanza solo. */
+/* On gated steps, a reminder that the tour moves on by itself. */
 .sq-tour-wait {
   display: flex; align-items: center; gap: 0.45rem;
   font-size: 0.78rem; color: var(--sq-text-2); font-style: italic; margin-bottom: 0.5rem;
@@ -400,12 +401,12 @@ body.modal-open .sq-tour-layer { display: none; }
 }
 @keyframes sq-tour-blink { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
 
-/* Hint contextual para casos sin datos (amigo / GPS / sin evento) */
+/* Contextual hint for cases without data (friend / GPS / no event) */
 .sq-tour-skiphint {
   font-size: 0.74rem; color: var(--sq-muted); margin: 0 0 0.5rem;
 }
 
-/* Dots de progreso */
+/* Progress dots */
 .sq-tour-dots { display: flex; gap: 0.3rem; margin: 0.2rem 0 0.7rem; flex-wrap: wrap; }
 .sq-tour-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sq-surface-2); }
 .sq-tour-dot.done { background: var(--sq-indigo-strong); }
@@ -460,8 +461,8 @@ body.modal-open .sq-tour-layer { display: none; }
 .sq-tour-pill-tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 `;
 
-// Compara dos rects (con tolerancia) para no provocar re-render por
-// diferencias sub-píxel en el bucle de seguimiento.
+// Compares two rects (with tolerance) so sub-pixel differences in the
+// tracking loop don't cause re-renders.
 const rectsEqual = (a, b) => {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -476,7 +477,7 @@ const rectsEqual = (a, b) => {
 
 const CARD_W = 340;
 
-// Posición del globo en función del rect del target (null → centrado).
+// Bubble position based on the target's rect (null → centred).
 const computeCardStyle = (rect) => {
   if (typeof window === "undefined") return {};
   const vw = window.innerWidth;
@@ -510,11 +511,11 @@ export const Onboarding = () => {
   const [show, setShow] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState(null);
-  // Globo encogido a la pastilla de esquina (no estorba la acción).
+  // Bubble shrunk to the corner pill (stays out of the action's way).
   const [minimized, setMinimized] = useState(false);
 
-  // Refs siempre frescas para usar dentro de listeners registrados una
-  // sola vez (evita closures obsoletas).
+  // Always-fresh refs for use inside listeners registered only once
+  // (avoids stale closures).
   const showRef = useRef(false);
   const stepIdxRef = useRef(0);
   const surfaceOpenRef = useRef(false);
@@ -542,12 +543,12 @@ export const Onboarding = () => {
       localStorage.setItem(COMPLETED_KEY, "true");
       localStorage.removeItem(PROGRESS_KEY);
     } catch (_) {
-      /* localStorage puede fallar en modo privado: no es crítico. */
+      /* localStorage can fail in private mode: not critical. */
     }
   }, []);
 
-  // Avanza solo si el paso ACTIVO cumple el predicado (guard contra
-  // señales que llegan en otro paso).
+  // Only advances if the ACTIVE step satisfies the predicate (guard
+  // against signals arriving during another step).
   const completeActive = useCallback(
     (predicate) => {
       if (!showRef.current) return;
@@ -557,7 +558,7 @@ export const Onboarding = () => {
     [goNext]
   );
 
-  // ── Detección: acciones reales (bus sq:tour-action) ───────────
+  // ── Detection: real actions (sq:tour-action bus) ──────────────
   useEffect(() => {
     const onAction = (e) => {
       const action = e?.detail?.action;
@@ -569,7 +570,7 @@ export const Onboarding = () => {
     return () => window.removeEventListener(TOUR_ACTION_EVENT, onAction);
   }, [completeActive]);
 
-  // ── Detección: abrir el perfil (evento ya existente) ──────────
+  // ── Detection: opening the profile (existing event) ───────────
   useEffect(() => {
     const onProfile = () =>
       completeActive((s) => s.completeOn.kind === "profile");
@@ -577,7 +578,7 @@ export const Onboarding = () => {
     return () => window.removeEventListener(SHOW_PROFILE_EVENT, onProfile);
   }, [completeActive]);
 
-  // ── Detección: navegación (/messages, /events) ────────────────
+  // ── Detection: navigation (/messages, /events) ────────────────
   useEffect(() => {
     if (!show) return;
     if (
@@ -588,8 +589,8 @@ export const Onboarding = () => {
     }
   }, [show, stepIdx, location.pathname, step, goNext]);
 
-  // ── Detección: filtros del mapa (store) ───────────────────────
-  // Snapshot al entrar en el paso; si cualquier valor cambia, cumplido.
+  // ── Detection: map filters (store) ────────────────────────────
+  // Snapshot when entering the step; if any value changes, it's done.
   const filterSnapRef = useRef(null);
   useEffect(() => {
     if (show && step.completeOn.kind === "filters") {
@@ -601,7 +602,7 @@ export const Onboarding = () => {
     } else {
       filterSnapRef.current = null;
     }
-    // Solo al cambiar de paso / abrir: NO dependemos de los valores aquí.
+    // Only on step change / open: we do NOT depend on the values here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, stepIdx]);
 
@@ -627,17 +628,17 @@ export const Onboarding = () => {
       ? 0
       : Math.min(Math.max(saved, 0), STEPS.length - 1);
 
-    // Pequeño delay para que la página cargue antes que el overlay.
+    // Small delay so the page loads before the overlay.
     const t = setTimeout(() => {
       setStepIdx(start);
       setShow(true);
     }, 800);
     return () => clearTimeout(t);
-    // Solo al montar.
+    // Only on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Replay desde el menú "Take the tour" ──────────────────────
+  // ── Replay from the "Take the tour" menu ──────────────────────
   useEffect(() => {
     const open = () => {
       setStepIdx(0);
@@ -648,7 +649,7 @@ export const Onboarding = () => {
     return () => window.removeEventListener(TOUR_EVENT, open);
   }, []);
 
-  // ── Cerrar con Escape ─────────────────────────────────────────
+  // ── Close with Escape ─────────────────────────────────────────
   useEffect(() => {
     if (!show) return;
     const onKey = (e) => { if (e.key === "Escape") finishTour(); };
@@ -656,15 +657,15 @@ export const Onboarding = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [show, finishTour]);
 
-  // Al cambiar de paso o de ruta, el globo vuelve a abrirse (re-orienta).
+  // When the step or route changes, the bubble reopens (re-orients).
   useEffect(() => {
     setMinimized(false);
     surfaceOpenRef.current = false;
   }, [stepIdx, location.pathname]);
 
-  // ── Seguimiento del target (RAF) ──────────────────────────────
-  // ¿Está el usuario donde ocurre la acción? Si no, resaltamos la
-  // pestaña del navHint que lleva ahí.
+  // ── Target tracking (RAF) ─────────────────────────────────────
+  // Is the user where the action happens? If not, we highlight the
+  // navHint tab that leads there.
   const onPath = !step.navHint || location.pathname.startsWith(step.navHint.path);
   const selector = onPath ? step.target : step.navHint?.target;
 
@@ -672,7 +673,7 @@ export const Onboarding = () => {
     if (!show) return;
     let raf;
     const tick = () => {
-      // Posición del halo.
+      // Halo position.
       let next = null;
       if (selector) {
         const el = document.querySelector(selector);
@@ -685,9 +686,8 @@ export const Onboarding = () => {
       }
       setRect((prev) => (rectsEqual(prev, next) ? prev : next));
 
-      // Auto-minimizar al abrirse una superficie (panel Discover /
-      // desplegable). Solo en el flanco de subida para no pelear con el
-      // estado.
+      // Auto-minimise when a surface opens (Discover panel / dropdown).
+      // Only on the rising edge, so it doesn't fight the state.
       const surfaceOpen = !!document.querySelector(SURFACE_SELECTOR);
       if (surfaceOpen && !surfaceOpenRef.current) setMinimized(true);
       surfaceOpenRef.current = surfaceOpen;
@@ -698,7 +698,7 @@ export const Onboarding = () => {
     return () => cancelAnimationFrame(raf);
   }, [show, selector]);
 
-  // ── Auto-minimizar al tocar el botón resaltado ────────────────
+  // ── Auto-minimise when the highlighted button is touched ──────
   useEffect(() => {
     if (!show || !selector) return;
     const onDown = (e) => {
@@ -710,7 +710,7 @@ export const Onboarding = () => {
   }, [show, selector]);
 
   if (!show) return null;
-  // En rutas legales/auth ocultamos el overlay (se reanuda al volver).
+  // On legal/auth routes we hide the overlay (it resumes on return).
   if (HIDE_ON_PATHS.includes(location.pathname)) return null;
 
   const isFirst = stepIdx === 0;
@@ -724,12 +724,12 @@ export const Onboarding = () => {
       <style>{ONB_CSS}</style>
 
       <div className="sq-tour-layer" aria-live="polite">
-        {/* Oscurecido a pantalla completa solo para pasos centrados y
-            cuando el globo NO está minimizado (si lo está, pantalla libre). */}
+        {/* Full-screen darkening only for centred steps and when the
+            bubble is NOT minimised (if it is, the screen stays free). */}
         {!rect && !minimized && <div className="sq-tour-dim" />}
 
-        {/* Halo: con dim alrededor cuando está abierto; solo anillo cuando
-            está minimizado (para no oscurecer mientras se actúa). */}
+        {/* Halo: dims around it when open; ring only when minimised
+            (so it doesn't darken while the user acts). */}
         {rect && (
           <div
             className={`sq-tour-halo ${minimized ? "dimless" : ""}`}
@@ -743,7 +743,7 @@ export const Onboarding = () => {
         )}
 
         {minimized ? (
-          /* Pastilla minimizada — tap para reabrir el globo. */
+          /* Minimised pill — tap to reopen the bubble. */
           <button
             type="button"
             className="sq-tour-pill"
@@ -769,7 +769,7 @@ export const Onboarding = () => {
               <span className="sq-tour-step-count">
                 Step {stepIdx + 1} of {STEPS.length}
               </span>
-              {/* Minimizar manual: tuck el globo a la esquina sin avanzar. */}
+              {/* Manual minimise: tuck the bubble into the corner without advancing. */}
               <button
                 type="button"
                 className="sq-tour-iconbtn"
@@ -799,7 +799,7 @@ export const Onboarding = () => {
 
             <p className="sq-tour-body">{bodyNode}</p>
 
-            {/* En pasos gated, recordatorio de que el tour avanza solo. */}
+            {/* On gated steps, a reminder that the tour moves on by itself. */}
             {!isManual && (
               <div className="sq-tour-wait">
                 <span className="sq-tour-wait-dot" />
@@ -809,7 +809,7 @@ export const Onboarding = () => {
               </div>
             )}
 
-            {/* Hint contextual para casos sin datos (amigo / GPS / sin evento). */}
+            {/* Contextual hint for cases without data (friend / GPS / no event). */}
             {!isManual && step.skipHint && onPath && (
               <p className="sq-tour-skiphint">{step.skipHint}</p>
             )}
@@ -855,8 +855,8 @@ export const Onboarding = () => {
   );
 };
 
-// Re-exportamos el nombre del evento para que el Navbar dispare el
-// replay sin duplicar el string (mismo contrato que la versión previa).
+// We re-export the event name so the Navbar fires the replay
+// without duplicating the string (same contract as the previous version).
 export const SHOW_ONBOARDING_EVENT = TOUR_EVENT;
 
 export default Onboarding;

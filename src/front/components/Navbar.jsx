@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import useGlobalReducer from "../hooks/useGlobalReducer";
-import { api } from "../services/api";
 
 import Container from "react-bootstrap/Container";
 import NavbarBs from "react-bootstrap/Navbar";
@@ -16,18 +15,18 @@ import Dropdown from "react-bootstrap/Dropdown";
 import InputGroup from "react-bootstrap/InputGroup";
 
 import { NotificationBell } from "./NotificationBell.jsx";
-// Tanda 4C — Re-disparar el tour de onboarding desde el menú.
-// Onboarding.jsx escucha este evento custom y se reabre.
+// Batch 4C — Re-launch the onboarding tour from the menu.
+// Onboarding.jsx listens for this custom event and reopens.
 import { SHOW_ONBOARDING_EVENT } from "./Onboarding.jsx";
-// Tanda 7A — "My Profile" vive ahora en este menú (antes estaba en el
-// pill nav). El modal de perfil sigue montado dentro de ButtonNavbar
-// (siempre presente via Layout); lo abrimos con el mismo patrón de
-// evento custom que el onboarding.
+// Batch 7A — "My Profile" now lives in this menu (it used to be in the
+// pill nav). The profile modal is still mounted inside ButtonNavbar
+// (always present via Layout); we open it with the same custom-event
+// pattern as the onboarding.
 import { SHOW_PROFILE_EVENT } from "./ButtonNavbar.jsx";
-// Tanda 7D — limpieza de la sesión local (user + csrf) en el logout.
+// Batch 7D — clearing the local session (user + csrf) on logout.
 import { clearSession } from "../services/auth.js";
-// Tanda 7F — socket en tiempo real (chat + notificaciones).
-// Tanda 7T — + typing indicator (sendTypingPing, con throttle interno).
+// Batch 7F — real-time socket (chat + notifications).
+// Batch 7T — + typing indicator (sendTypingPing, with internal throttle).
 import { getSocket, disconnectSocket, sendTypingPing } from "../services/socket.js";
 import {
     FiMenu,
@@ -98,21 +97,21 @@ const API = import.meta.env.VITE_BACKEND_URL;
 // Same window the backend enforces (15 min).
 const CHAT_EDIT_WINDOW_MS = 15 * 60 * 1000;
 
-// Tanda 7D — la autenticación viaja en la cookie httpOnly + X-CSRF-TOKEN,
-// añadidos por el parche global de fetch (services/auth.js).
+// Batch 7D — authentication travels in the httpOnly cookie + X-CSRF-TOKEN,
+// added by the global fetch patch (services/auth.js).
 const authHeaders = () => ({
     "Content-Type": "application/json",
 });
 
-// Tanda 7H — Retry SOLO para GET y con tope (antes: bucle infinito para
-// CUALQUIER método). Dos peligros del comportamiento viejo:
-//   - mutaciones reintentadas: si el POST de un mensaje llega al server
-//     pero la respuesta se pierde en la red, el bucle reenviaba →
-//     mensaje DUPLICADO. Ahora POST/PUT/DELETE hacen UN solo intento.
-//   - bucles zombi: con el backend caído, cada llamada quedaba
-//     reintentando para siempre (incluso tras desmontar el componente).
-// Devuelve null cuando el intento (o los reintentos) fallan por red —
-// los callers chequean `res?.ok` y conservan su último estado bueno.
+// Batch 7H — Retry ONLY for GET, and capped (before: an infinite loop for
+// ANY method). Two dangers of the old behaviour:
+//   - retried mutations: if a message POST reaches the server but the
+//     response is lost on the network, the loop resent it →
+//     DUPLICATE message. Now POST/PUT/DELETE make a SINGLE attempt.
+//   - zombie loops: with the backend down, every call kept retrying
+//     forever (even after the component unmounted).
+// Returns null when the attempt (or the retries) fail on the network —
+// callers check `res?.ok` and keep their last good state.
 const MAX_GET_RETRIES = 3;
 const fetchWithRetry = async (url, options = {}) => {
     const method = (options.method || "GET").toUpperCase();
@@ -131,8 +130,8 @@ const fetchWithRetry = async (url, options = {}) => {
 
 const getChatRooms = async (dispatch) => {
     const res = await fetchWithRetry(`${API}/api/chat/rooms`, { headers: authHeaders() });
-    // Fallo de red / backend caído → conservamos el store tal cual
-    // (nada de vaciar listas por un blip transitorio).
+    // Network failure / backend down → keep the store as it is
+    // (no emptying lists because of a transient blip).
     if (!res?.ok) return;
     const rooms = await res.json();
     dispatch({ type: "set_chat_rooms", payload: rooms });
@@ -142,8 +141,8 @@ const getRoomMessages = async (roomId) => {
     const res = await fetchWithRetry(`${API}/api/chat/rooms/${roomId}/messages`, {
         headers: authHeaders(),
     });
-    // Tanda 7H — null (no {messages: []}): los callers distinguen "no
-    // pude cargar" (conservan el hilo visible) de "hilo vacío real".
+    // Batch 7H — null (not {messages: []}): callers tell "I couldn't
+    // load" (keep the visible thread) apart from "really empty thread".
     if (!res?.ok) return null;
     return res.json();
 };
@@ -243,7 +242,7 @@ const NAVBAR_CSS = `
 .sq-chat-modal .modal-header,
 .sq-chat-modal .modal-footer { border-color: var(--sq-line); }
 
-/* Carte de chat */
+/* Chat card */
 .sq-chat-card {
   display: flex; align-items: center; gap: 0.75rem;
   background: var(--sq-bg-2); border: 1px solid var(--sq-line);
@@ -315,10 +314,10 @@ const NAVBAR_CSS = `
   flex-shrink: 0;
 }
 
-/* Tanda 7E — Lista de chats con scroll interno: a partir de ~5
-   conversaciones (cada carta ≈ 82px) el modal deja de crecer; el
-   resto se alcanza scrolleando DENTRO de la lista. Barra de scroll
-   oculta (Firefox + WebKit) para mantener el look limpio del modal. */
+/* Batch 7E — Chat list with internal scroll: from ~5 conversations
+   on (each card ≈ 82px) the modal stops growing; the rest is reached
+   by scrolling INSIDE the list. Scrollbar hidden (Firefox + WebKit)
+   to keep the modal's clean look. */
 .sq-chat-rooms-scroll {
   max-height: min(420px, 55vh);
   overflow-y: auto;
@@ -524,8 +523,8 @@ const getChatLabel = (room, currentUserId) => {
     }
     if (room?.type === "dm") {
         const p = room.dm_partner;
-        // RGPD: el label del DM es el @username del partner. NUNCA
-        // su email, aunque el partner sea anónimo (cambió username).
+        // GDPR: the DM label is the partner's @username. NEVER their
+        // email, even if the partner is anonymous (changed username).
         if (p) return p.username ? `@${p.username}` : "Chat";
         const other = room?.participants?.find((u) => u.id !== currentUserId);
         return other?.username ? `@${other.username}` : "Chat";
@@ -574,15 +573,16 @@ export const Navbar = () => {
         try { return JSON.parse(localStorage.getItem("user") || "null"); }
         catch { return null; }
     })();
-    // Tanda 7D — el JWT vive en una cookie httpOnly que JS no puede leer:
-    // la señal de sesión en UI es el user persistido. Si la cookie real
-    // ya no vale, el primer 401 limpia la sesión y redirige (api.js).
+    // Batch 7D — the JWT lives in an httpOnly cookie that JS can't read:
+    // the session signal in the UI is the persisted user. If the real
+    // cookie is no longer valid, the first 401 clears the session and
+    // redirects (api.js).
     const isLogged = !!cachedUser;
     const currentUserId = cachedUser?.id ?? store.user?.id ?? null;
 
-    // Phase 5b — "Manage" se muestra si el usuario puede gestionar algo:
-    // dueño/influencer O miembro de equipo de alguna empresa (un person
-    // invitado). Lo resuelve /manage/scope, no el account_type.
+    // Phase 5b — "Manage" shows if the user can manage something:
+    // owner/influencer OR team member of some company (an invited
+    // person). Resolved by /manage/scope, not by account_type.
     const [canManage, setCanManage] = useState(false);
     useEffect(() => {
         if (!isLogged) { setCanManage(false); return; }
@@ -598,8 +598,8 @@ export const Navbar = () => {
             })
             .catch(() => {});
         return () => { cancelled = true; };
-        // Re-fetch al navegar (p.ej. justo tras aceptar una invitación) para
-        // que "Manage" aparezca sin recargar.
+        // Re-fetch on navigation (e.g. right after accepting an invitation) so
+        // "Manage" shows up without reloading.
     }, [isLogged, location.pathname]);
 
     const [showMessages, setShowMessages] = useState(false);
@@ -610,7 +610,7 @@ export const Navbar = () => {
     const [replyText, setReplyText]   = useState("");
     const threadRef = useRef(null);
 
-    // Tanda 7T — typing indicator del otro miembro del hilo abierto.
+    // Batch 7T — typing indicator for the other member of the open thread.
     const [typingUser, setTypingUser] = useState(null);
     const typingTimerRef = useRef(null);
 
@@ -631,22 +631,19 @@ export const Navbar = () => {
     const audioChunksRef = useRef([]);
 
     // =====================================================
-    // REDIRECT — usuarios no logueados solo pueden estar en
-    // un conjunto cerrado de rutas públicas. Cualquier otra
-    // ruta los manda a /login.
+    // REDIRECT — logged-out users can only be on a closed
+    // set of public routes. Any other route sends them to
+    // /login.
     //
-    // RGPD / SEO: las páginas legales (/terms /privacy /legal)
-    // DEBEN ser accesibles sin estar logueado:
-    //   - Obligación legal (LCEN, LSSI, RGPD): los términos y la
-    //     política de privacidad son condición previa para que
-    //     el usuario pueda dar consentimiento al registrarse.
-    //     No puede aceptarlos sin haberlos podido leer antes.
-    //   - Crawlers (Google, etc.) no aceptan login para indexar.
-    //   - Linkeo externo: si alguien comparte el link a tus Terms,
-    //     debe abrirse, no rebotar a login.
-    //
-    // /demo y /single/:id las dejamos públicas también porque
-    // son demo pages del template original.
+    // GDPR / SEO: the legal pages (/terms /privacy /legal)
+    // MUST be reachable without logging in:
+    //   - Legal obligation (LCEN, LSSI, GDPR): the terms and the
+    //     privacy policy are a precondition for the user to give
+    //     consent when signing up. They can't accept them
+    //     without having been able to read them first.
+    //   - Crawlers (Google, etc.) can't log in to index.
+    //   - External linking: if someone shares the link to your
+    //     Terms, it must open, not bounce to login.
     // =====================================================
     useEffect(() => {
         if (!isLogged) {
@@ -657,11 +654,9 @@ export const Navbar = () => {
                 path === "/terms" ||
                 path === "/privacy" ||
                 path === "/legal" ||
-                path === "/demo" ||
-                // Tanda 7E/7H — el link de reset llega por email SIN
-                // sesión (token en query string → path exacto).
-                path.startsWith("/reset-password") ||
-                path.startsWith("/single/");
+                // Batch 7E/7H — the reset link arrives by email WITHOUT a
+                // session (token in the query string → exact path).
+                path.startsWith("/reset-password");
             if (!isPublic) {
                 navigate("/login", { replace: true });
             }
@@ -672,9 +667,9 @@ export const Navbar = () => {
     // =====================================================
     // LOAD CHAT ROOMS + SOCKET + POLL (fallback)
     // =====================================================
-    // Tanda 7F — el evento "chat:message" del socket refresca la lista
-    // (y el badge de no leídos) al instante; el intervalo pasa de 15s a
-    // 60s y queda solo como red de seguridad si el socket se cae.
+    // Batch 7F — the socket's "chat:message" event refreshes the list
+    // (and the unread badge) instantly; the interval goes from 15s to
+    // 60s and remains only as a safety net if the socket drops.
     useEffect(() => {
         if (!isLogged) return;
         getChatRooms(dispatch);
@@ -684,9 +679,9 @@ export const Navbar = () => {
         const onChatPing = () => getChatRooms(dispatch);
         if (socket) {
             socket.on("chat:message", onChatPing);
-            // Tanda 7T — read-sync: leí una sala en cualquier otra
-            // superficie (Messages, EventModal, otra pestaña) → los
-            // badges de aquí se actualizan al instante.
+            // Batch 7T — read-sync: I read a room on some other surface
+            // (Messages, EventModal, another tab) → the badges here
+            // update instantly.
             socket.on("chat:read", onChatPing);
         }
 
@@ -705,14 +700,14 @@ export const Navbar = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [showMessages]);
 
-    // Mensajes del hilo abierto — Tanda 7F: el socket avisa de mensajes
-    // nuevos de ESTA sala al instante; el poll baja de 4s a 20s (fallback).
+    // Messages of the open thread — Batch 7F: the socket announces new
+    // messages in THIS room instantly; the poll drops from 4s to 20s (fallback).
     useEffect(() => {
         if (!activeRoom) return;
         let cancelled = false;
         const load = async () => {
             const data = await getRoomMessages(activeRoom.id);
-            // null = fallo transitorio → conservamos lo último visible.
+            // null = transient failure → keep the last visible state.
             if (!cancelled && data) setMessages(data.messages || []);
         };
         load();
@@ -722,10 +717,10 @@ export const Navbar = () => {
         const onChatPing = (p) => {
             if (p && Number(p.room_id) === Number(activeRoom.id)) {
                 load();
-                // Tanda 7T — el hilo está ABIERTO: el mensaje entrante
-                // queda leído al instante en el servidor (emitirá
-                // chat:read y todas las superficies sincronizan) y en
-                // el badge local.
+                // Batch 7T — the thread is OPEN: the incoming message is
+                // marked read instantly on the server (it will emit
+                // chat:read and every surface syncs) and in the local
+                // badge.
                 markRoomRead(activeRoom.id);
                 dispatch({ type: "mark_room_read_local", payload: activeRoom.id });
                 setTypingUser(null);
@@ -733,7 +728,7 @@ export const Navbar = () => {
         };
         if (socket) socket.on("chat:message", onChatPing);
 
-        // Tanda 7T — "is typing…" de los otros miembros de esta sala.
+        // Batch 7T — "is typing…" from the other members of this room.
         const onTyping = (p) => {
             if (!p || Number(p.room_id) !== Number(activeRoom.id)) return;
             setTypingUser(p.username || "Someone");
@@ -777,14 +772,14 @@ export const Navbar = () => {
     // LOGOUT
     // =====================================================
     const handleLogout = async () => {
-        // Tanda 7D — pedimos al backend que borre la cookie httpOnly
-        // (best-effort: si el server no responde, la sesión local se
-        // limpia igual y la cookie huérfana expira sola).
+        // Batch 7D — ask the backend to delete the httpOnly cookie
+        // (best-effort: if the server doesn't answer, the local session
+        // is cleared anyway and the orphaned cookie expires on its own).
         try {
             await fetch(`${API}/api/logout`, { method: "POST" });
         } catch (_) { /* ignore */ }
-        // Tanda 7F — cierra el socket para que el próximo login conecte
-        // con la cookie nueva.
+        // Batch 7F — close the socket so the next login connects
+        // with the new cookie.
         disconnectSocket();
         clearSession();
         dispatch({ type: "logout" });
@@ -854,8 +849,8 @@ export const Navbar = () => {
         // Compress before sending — keeps a phone photo around ~250 KB.
         let dataUrl;
         try {
-            // Tanda 7V — sube a Cloudinary y guarda solo la URL en el
-            // mensaje (fallback automático a base64 si la subida falla).
+            // Batch 7V — upload to Cloudinary and store only the URL in the
+            // message (automatic fallback to base64 if the upload fails).
             const { compressAndUpload } = await import("../utils/uploadImage");
             dataUrl = await compressAndUpload(file, "chat");
         } catch (compressErr) {
@@ -896,7 +891,7 @@ export const Navbar = () => {
                 audioChunksRef.current = [];
                 if (!activeRoom) return;
                 try {
-                    // Tanda 7V — audio a Cloudinary; fallback base64.
+                    // Batch 7V — audio to Cloudinary; base64 fallback.
                     const dataUrl = await fileToDataURL(blob);
                     let mediaUrl = dataUrl;
                     try {
@@ -972,7 +967,7 @@ export const Navbar = () => {
         setSearchResults(null);
     };
 
-    // Abre el chat actual como página dedicada
+    // Open the current chat as a dedicated page
     const openInFullscreen = () => {
         if (!activeRoom) return;
         const id = activeRoom.id;
@@ -1146,10 +1141,10 @@ export const Navbar = () => {
 
                                     <Dropdown.Menu className="sq-menu-dropdown">
                                         <Dropdown.Header>
-                                            {/* RGPD: si por alguna razón no hay
-                                                username (no debería pasar, es
-                                                obligatorio en registro), caemos
-                                                a un guión genérico — JAMÁS al
+                                            {/* GDPR: if for some reason there's no
+                                                username (it shouldn't happen, it's
+                                                required at sign-up), we fall back
+                                                to a generic dash — NEVER to the
                                                 email. */}
                                             Hi {cachedUser?.username
                                                 ? `@${cachedUser.username}`
@@ -1157,12 +1152,12 @@ export const Navbar = () => {
                                         </Dropdown.Header>
                                         <Dropdown.Divider />
 
-                                        {/* Tanda 7A — Swap con el pill nav: aquí va
-                                            "My Profile" (antes "Friends"); el acceso a
-                                            Friends baja al pill del ButtonNavbar. El
-                                            modal de perfil vive en ButtonNavbar, así
-                                            que lo abrimos disparando el evento custom
-                                            que ese componente escucha. */}
+                                        {/* Batch 7A — Swapped with the pill nav: "My
+                                            Profile" goes here (it used to be "Friends");
+                                            Friends moves down to ButtonNavbar's pill.
+                                            The profile modal lives in ButtonNavbar, so
+                                            we open it by firing the custom event that
+                                            component listens for. */}
                                         <Dropdown.Item
                                             onClick={() => {
                                                 window.dispatchEvent(new Event(SHOW_PROFILE_EVENT));
@@ -1175,19 +1170,19 @@ export const Navbar = () => {
                                             <FiHeart className="me-2" /> Following
                                         </Dropdown.Item>
 
-                                        {/* Phase 5a — hub de gestión, solo para
-                                            cuentas business / influencer. */}
+                                        {/* Phase 5a — management hub, only for
+                                            business / influencer accounts. */}
                                         {canManage && (
                                             <Dropdown.Item as={Link} to="/manage">
                                                 <FiBriefcase className="me-2" /> Manage
                                             </Dropdown.Item>
                                         )}
 
-                                        {/* Tanda 4C — Replay del onboarding tour.
-                                            Dispara un evento custom que el componente
-                                            <Onboarding/> (montado en Layout) escucha
-                                            y vuelve a abrir el modal desde el paso 1.
-                                            Sin reload, sin tocar localStorage. */}
+                                        {/* Batch 4C — Replay the onboarding tour.
+                                            Fires a custom event that the <Onboarding/>
+                                            component (mounted in Layout) listens for
+                                            and reopens the modal from step 1.
+                                            No reload, no touching localStorage. */}
                                         <Dropdown.Item
                                             onClick={() => {
                                                 window.dispatchEvent(new Event(SHOW_ONBOARDING_EVENT));
@@ -1198,11 +1193,11 @@ export const Navbar = () => {
 
                                         <Dropdown.Divider />
 
-                                        {/* SUBMENÚ LEGAL — siempre accesible
-                                            desde el hamburger menu, incluso en
-                                            páginas fullscreen (mapa) donde el
-                                            SiteFooter no se renderiza. Obligatorio
-                                            por RGPD/LCEN/LSSI. */}
+                                        {/* LEGAL SUBMENU — always reachable from
+                                            the hamburger menu, even on fullscreen
+                                            pages (map) where SiteFooter isn't
+                                            rendered. Required by
+                                            GDPR/LCEN/LSSI. */}
                                         <Dropdown.Header>Legal</Dropdown.Header>
                                         <Dropdown.Item as={Link} to="/terms">
                                             Terms of Service
@@ -1341,9 +1336,9 @@ export const Navbar = () => {
                                             You have no active chats. Create/join an event or search for a friend to get started.
                                         </p>
                                     ) : (
-                                        /* Tanda 7E — scroll interno (barra oculta) a
-                                           partir de ~5 chats para que el modal no
-                                           crezca sin límite. */
+                                        /* Batch 7E — internal scroll (hidden bar)
+                                           from ~5 chats on, so the modal doesn't
+                                           grow without limit. */
                                         <div className="sq-chat-rooms-scroll">
                                             <ListGroup variant="flush">
                                                 {store.chatRooms.map((room) => (
@@ -1465,7 +1460,7 @@ export const Navbar = () => {
                                 )}
                             </div>
 
-                            {/* Tanda 7T — typing indicator del otro miembro */}
+                            {/* Batch 7T — typing indicator for the other member */}
                             {typingUser && (
                                 <div className="small text-secondary fst-italic mt-2 mb-0">
                                     @{typingUser} is typing…
@@ -1500,7 +1495,7 @@ export const Navbar = () => {
                                     value={replyText}
                                     onChange={(e) => {
                                         setReplyText(e.target.value);
-                                        // Tanda 7T — "estoy escribiendo" (throttled).
+                                        // Batch 7T — "I'm typing" (throttled).
                                         if (activeRoom) sendTypingPing(activeRoom.id);
                                     }}
                                     onKeyDown={(e) => {
@@ -1609,8 +1604,8 @@ const RoomCard = ({ room, currentUserId, onClick }) => {
 
 const FriendCard = ({ friend, onOpen, onStartDm }) => {
     const u = friend.user;
-    // RGPD: si no hay username, mostramos un placeholder genérico
-    // antes que filtrar el email a la UI.
+    // GDPR: if there's no username, we show a generic placeholder
+    // rather than leak the email into the UI.
     const label = u.username ? `@${u.username}` : "(no username)";
     const room = friend.room;
 

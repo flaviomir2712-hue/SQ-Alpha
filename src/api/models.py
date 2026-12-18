@@ -58,10 +58,10 @@ class User(db.Model):
     gender:              Mapped[str] = mapped_column(String(40),  nullable=True)
     phone:               Mapped[str] = mapped_column(String(30),  nullable=True)
     created_at:          Mapped[datetime] = mapped_column(DateTime, nullable=True, default=datetime.utcnow)
-    # Tanda 7E — confirmación de email por link firmado (GET
-    # /verify-email/<token>). Los usuarios anteriores a esta tanda
-    # quedan en True via server_default en la migración; los nuevos
-    # nacen en False hasta que clican el link del correo.
+    # Batch 7E — email confirmation via signed link (GET
+    # /verify-email/<token>). Users created before this batch are
+    # True via server_default in the migration; new ones start as
+    # False until they click the link in the email.
     email_verified:      Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="true")
 
@@ -180,7 +180,7 @@ class User(db.Model):
         }
 
     def public_brief(self):
-        """Versión reducida (sin info sensible)."""
+        """Reduced version (no sensitive info)."""
         return {
             "id":                  self.id,
             "username":            self.username,
@@ -238,11 +238,11 @@ class Event(db.Model):
     pending_delete_by: Mapped[int]      = mapped_column(ForeignKey("user.id"), nullable=True)
     pending_delete_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=True, default=datetime.utcnow)
-    # Tanda 7B — Validación post-evento del creador:
-    #   None  → el evento aún no pasó, o pasó y el creador no respondió
-    #   True  → el creador confirmó que el evento se realizó como previsto
-    #   False → el creador indicó que NO se realizó (solo entonces se
-    #           permite borrarlo; ver delete_event en routes.py)
+    # Batch 7B — The creator's post-event validation:
+    #   None  → the event hasn't happened yet, or it has and the creator didn't answer
+    #   True  → the creator confirmed the event happened as planned
+    #   False → the creator said it did NOT happen (only then can it be
+    #           deleted; see delete_event in routes.py)
     happened:   Mapped[bool]  = mapped_column(Boolean, nullable=True, default=None)
 
     creator:      Mapped["User"]       = relationship("User", foreign_keys=[creator_id])
@@ -323,7 +323,7 @@ class Event(db.Model):
             "visibility":         ("public" if self.is_discoverable
                                    else "friends" if self.is_public
                                    else "private"),
-            # Tanda 7B — None | true | false (ver comentario en la columna).
+            # Batch 7B — None | true | false (see the comment on the column).
             "happened":           self.happened,
             "creator_id":         self.creator_id,
             "creator_username":   self.creator.username if self.creator else None,
@@ -437,10 +437,10 @@ class Friendship(db.Model):
         }
         if current_user_id is not None:
             other = self.addressee if self.requester_id == current_user_id else self.requester
-            # Tanda 7A — bio + foto del amigo para que las cartas de la
-            # página Friends muestren la primera frase de su descripción
-            # y su avatar real sin pedir el perfil completo uno a uno.
-            # Solo campos NO sensibles (nunca email/phone/birthdate).
+            # Batch 7A — the friend's bio + photo so the cards on the
+            # Friends page show the first sentence of their description
+            # and their real avatar without fetching each full profile.
+            # NON-sensitive fields only (never email/phone/birthdate).
             data["friend"] = {
                 "id":                  other.id,
                 "username":            other.username,

@@ -1,23 +1,23 @@
 // src/front/services/tour.js
 //
-// Onboarding interactivo — "action bus" minúsculo.
+// Interactive onboarding — a tiny "action bus".
 //
-// Mismo patrón bump-and-listen que announceEventsChanged (socket.js):
-// los componentes anuncian que el usuario CUMPLIÓ una acción del tour
-// (creó un evento, mandó una solicitud de amistad, buscó en Discover…)
-// y <Onboarding/> escucha un ÚNICO evento de window y avanza el paso.
+// Same bump-and-listen pattern as announceEventsChanged (socket.js):
+// components announce that the user DID one of the tour's actions
+// (created an event, sent a friend request, searched in Discover…)
+// and <Onboarding/> listens for a SINGLE window event and advances.
 //
-// Un solo tipo de evento DOM ("sq:tour-action") con la acción en
-// `detail.action`, así no proliferan nombres de evento por cada paso.
-// Las acciones que se detectan por RUTA (/messages, /events), por el
-// evento ya existente del perfil (sq:show-profile) o por el store
-// (filtros del mapa) NO usan este bus — el motor las observa solo.
+// One DOM event type ("sq:tour-action") with the action in
+// `detail.action`, so event names don't multiply per step. Actions
+// detected by ROUTE (/messages, /events), by the profile's existing
+// event (sq:show-profile) or by the store (map filters) do NOT use
+// this bus — the engine watches them on its own.
 
 export const TOUR_ACTION_EVENT = "sq:tour-action";
 
-// Nombres de acción — uno por paso "gated por acción real". Se importan
-// desde el motor y desde cada componente que dispara la señal, para no
-// duplicar strings sueltos.
+// Action names — one per step "gated by a real action". Imported by
+// the engine and by every component that fires the signal, so loose
+// strings aren't duplicated.
 export const TOUR_ACTIONS = {
   EVENT_CREATED:      "event-created",
   EVENT_UPDATED:      "event-updated",
@@ -27,8 +27,8 @@ export const TOUR_ACTIONS = {
   NOTIFICATIONS_OPEN: "notifications-open",
 };
 
-// Dispara una señal de acción del tour. No-op fuera del navegador
-// (SSR / tests) — igual que announceEventsChanged.
+// Fires a tour action signal. No-op outside the browser
+// (SSR / tests) — same as announceEventsChanged.
 export const announceTourAction = (action) => {
   if (!action) return;
   try {
@@ -36,6 +36,6 @@ export const announceTourAction = (action) => {
       new CustomEvent(TOUR_ACTION_EVENT, { detail: { action } })
     );
   } catch (_) {
-    /* sin window: nada que hacer */
+    /* no window: nothing to do */
   }
 };

@@ -34,7 +34,7 @@ const apiInvite       = (bid, body) => fetch(`${API}/api/businesses/${bid}/team/
 const apiUpdateMember = (bid, uid, body) => fetch(`${API}/api/businesses/${bid}/team/${uid}`, { method: "PUT", headers: authHeaders(), body: JSON.stringify(body) }).then(handle);
 const apiRemoveMember = (bid, uid) => fetch(`${API}/api/businesses/${bid}/team/${uid}`, { method: "DELETE", headers: authHeaders() }).then(handle);
 const apiRevokeInvite = (bid, iid) => fetch(`${API}/api/businesses/${bid}/team/invites/${iid}`, { method: "DELETE", headers: authHeaders() }).then(handle);
-// Autocomplete por username (reutiliza la búsqueda de usuarios existente).
+// Autocomplete by username (reuses the existing user search).
 const apiSearchUsers = (q) => fetch(`${API}/api/friends/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() }).then(handle);
 
 const ROLE_BADGE = {
@@ -131,8 +131,8 @@ export const TeamManager = ({ businessId, businessName, show, onHide }) => {
     return canManage;                                // editor / viewer
   };
 
-  // Autocomplete por username: a partir de 3 letras, debounced. (El email se
-  // escribe entero; este endpoint solo busca por username.)
+  // Autocomplete by username: from 3 letters on, debounced. (The email is
+  // typed in full; this endpoint only searches by username.)
   const onTargetChange = (val) => {
     setInviteTarget(val);
     const term = val.trim().replace(/^@/, "");

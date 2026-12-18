@@ -1,7 +1,7 @@
 import os
 
-# Tanda 7V — subida de media a Cloudinary (la lib ya estaba en el
-# Pipfile sin usar). Se configura sola desde la env var CLOUDINARY_URL.
+# Batch 7V — media upload to Cloudinary (the library was already in the
+# Pipfile, unused). It configures itself from the CLOUDINARY_URL env var.
 import cloudinary
 import cloudinary.uploader
 import secrets
@@ -12,23 +12,23 @@ from flask_jwt_extended import (
     create_access_token, jwt_required, get_jwt_identity,
     set_access_cookies, unset_jwt_cookies, get_csrf_token,
 )
-# Tanda 7E — tokens firmados con caducidad para los links de email
-# (itsdangerous viene con Flask, sin dependencia nueva).
+# Batch 7E — signed, expiring tokens for the email links
+# (itsdangerous ships with Flask, no new dependency).
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text, bindparam, or_
 from api.models import (
     db, User, Event, Friendship, ChatRoom, ChatMessage,
     Notification, EventInvitation, InviteSuggestion,
-    ChatRoomMembership, event_participants, Business,
+    ChatRoomMembership, Business,
     BusinessPost, Review, EventOpinion, Follow,
-    Subscription, FREE_FRIEND_CAP, PREMIUM_FRIEND_CAP,
+    Subscription,
     TeamMembership, TeamInvite, TEAM_ROLES,
     ExpLedger, exp_level_info,
 )
-# Tanda 7F — Socket.IO: instancia global + helpers (ver api/sockets.py).
+# Batch 7F — Socket.IO: global instance + helpers (see api/sockets.py).
 from api.sockets import socketio, emit_to_user, allowed_origins
-# Tanda 7E — emails transaccionales (ver api/mailer.py).
+# Batch 7E — transactional emails (see api/mailer.py).
 from api.mailer import (
     mail_configured, frontend_base_url,
     send_verification_email, send_password_reset_email,
@@ -37,10 +37,10 @@ from datetime import datetime, timedelta
 
 api = Blueprint('api', __name__)
 
-# Tanda 7D — Con cookies de sesión (credentials) el navegador rechaza el
-# comodín "*": hay que enumerar orígenes permitidos. En producción
-# (Render) el propio Flask sirve el frontend (mismo origen) y CORS ni
-# interviene; esta lista cubre el desarrollo en Codespaces y en local.
+# Batch 7D — With session cookies (credentials) the browser rejects the
+# "*" wildcard: allowed origins must be listed. In production (Render)
+# Flask itself serves the frontend (same origin) and CORS doesn't even
+# come into play; this list covers development in Codespaces and locally.
 CORS(
     api,
     supports_credentials=True,
@@ -53,48 +53,48 @@ CORS(
 )
 
 
-# Tanda 7D — JWT en cookies httpOnly (el token deja de vivir en
-# localStorage, donde cualquier XSS podía leerlo).
+# Batch 7D — JWT in httpOnly cookies (the token no longer lives in
+# localStorage, where any XSS could read it).
 #
-# app.py es intocable en este proyecto, pero un blueprint puede inyectar
-# config en la app durante su registro: record_once corre UNA sola vez,
-# antes de servir la primera request — mismo efecto que escribirlo en
-# app.py sin tocarlo.
+# app.py is off-limits in this project, but a blueprint can inject
+# config into the app while it is registered: record_once runs ONCE,
+# before the first request is served — same effect as writing it in
+# app.py without touching it.
 @api.record_once
 def _configure_jwt_cookies(state):
     app = state.app
-    # "cookies" primero: el navegador adjunta la cookie httpOnly solo.
-    # "headers" se mantiene como segunda vía para Postman / clientes API
-    # (Authorization: Bearer <token del body del login>).
+    # "cookies" first: the browser attaches the httpOnly cookie on its own.
+    # "headers" stays as a second path for Postman / API clients
+    # (Authorization: Bearer <token from the login body>).
     app.config["JWT_TOKEN_LOCATION"] = ["cookies", "headers"]
     app.config["JWT_ACCESS_COOKIE_NAME"] = "sq_access_token"
-    # Solo HTTPS — Codespaces y Render siempre lo son. (En un http://
-    # plano el navegador no guardaría la cookie; ahí usa el flujo
-    # Bearer de Postman.)
+    # HTTPS only — Codespaces and Render always are. (On plain http://
+    # the browser wouldn't store the cookie; there, use the Postman
+    # Bearer flow.)
     app.config["JWT_COOKIE_SECURE"] = True
-    # En dev el front (puerto 3000) y la API (3001) viven en subdominios
-    # distintos de app.github.dev → la cookie debe ser SameSite=None
-    # para viajar cross-origin. En Render (mismo origen) también vale.
+    # In dev the frontend (port 3000) and the API (3001) live on different
+    # app.github.dev subdomains → the cookie must be SameSite=None to
+    # travel cross-origin. It also works on Render (same origin).
     app.config["JWT_COOKIE_SAMESITE"] = "None"
-    # Double-submit CSRF: además de la cookie httpOnly, el cliente debe
-    # mandar el header X-CSRF-TOKEN en POST/PUT/PATCH/DELETE. Como en
-    # dev el front no puede leer cookies del dominio de la API, el
-    # login devuelve csrf_token también en el body. El CSRF solo aplica
-    # a la vía cookie — la vía Bearer (Postman) queda exenta.
+    # Double-submit CSRF: besides the httpOnly cookie, the client must
+    # send the X-CSRF-TOKEN header on POST/PUT/PATCH/DELETE. Since in
+    # dev the frontend can't read cookies from the API's domain, the
+    # login also returns csrf_token in the body. CSRF only applies to
+    # the cookie path — the Bearer path (Postman) is exempt.
     app.config["JWT_COOKIE_CSRF_PROTECT"] = True
 
 
-# Tanda 7F — Socket.IO sin tocar app.py: init_app envuelve app.wsgi_app
-# con el middleware de socket.io, así el gunicorn / flask run existentes
-# sirven también el tráfico de /socket.io. El handshake se autentica con
-# la cookie httpOnly (ver api/sockets.py).
+# Batch 7F — Socket.IO without touching app.py: init_app wraps
+# app.wsgi_app with the socket.io middleware, so the existing gunicorn /
+# flask run also serve the /socket.io traffic. The handshake is
+# authenticated with the httpOnly cookie (see api/sockets.py).
 @api.record_once
 def _init_socketio(state):
     socketio.init_app(state.app, cors_allowed_origins=allowed_origins())
 
 
-# Tanda 7X — Discover (eventos del mundo, ver api/discover.py): blueprint
-# propio registrado con el mismo truco record_once — app.py intacto.
+# Batch 7X — Discover (events around the world, see api/discover.py): its
+# own blueprint, registered with the same record_once trick — app.py untouched.
 from api.discover import discover_bp  # noqa: E402  (tras crear `api`)
 
 
@@ -103,11 +103,11 @@ def _register_discover(state):
     state.app.register_blueprint(discover_bp, url_prefix="/api/discover")
 
 
-# ── Tanda 7E — tokens de email (firmados + caducidad) ──────
-# Firmados con la misma secret del JWT; el "salt" separa los usos para
-# que un token de verificación jamás sirva para resetear contraseña.
+# ── Batch 7E — email tokens (signed + expiring) ──────
+# Signed with the same secret as the JWT; the "salt" separates the uses so
+# a verification token can never be used to reset a password.
 EMAIL_VERIFY_SALT = "sq-email-verify"
-EMAIL_VERIFY_MAX_AGE = 3 * 24 * 3600   # 3 días
+EMAIL_VERIFY_MAX_AGE = 3 * 24 * 3600   # 3 days
 PASSWORD_RESET_SALT = "sq-password-reset"
 PASSWORD_RESET_MAX_AGE = 3600          # 1 hora
 
@@ -124,7 +124,7 @@ def _make_email_token(user_id, salt, extra=None):
 
 
 def _read_email_token_data(token, salt, max_age):
-    """Payload completo del token o None (firma inválida / caducado)."""
+    """Full token payload, or None (bad signature / expired)."""
     try:
         return _email_serializer().loads(token, salt=salt, max_age=max_age)
     except (BadSignature, SignatureExpired, Exception):
@@ -132,7 +132,7 @@ def _read_email_token_data(token, salt, max_age):
 
 
 def _read_email_token(token, salt, max_age):
-    """user_id o None (firma inválida / caducado / malformado)."""
+    """user_id, or None (bad signature / expired / malformed)."""
     data = _read_email_token_data(token, salt, max_age)
     return data.get("uid") if data else None
 
@@ -162,12 +162,12 @@ def _create_notification(user_id, notif_type, payload):
         payload=payload or {}, is_read=False,
     )
     db.session.add(notif)
-    # Tanda 7F — ping en tiempo real a la sala personal del destinatario.
-    # Único punto de emisión para TODOS los tipos de notificación. El
-    # cliente refetchea /notifications al recibirlo (patrón ping→refetch):
-    # si esta transacción aún no comiteó cuando llega el refetch, el poll
-    # de fallback lo recoge en el siguiente tick — nunca hay estado
-    # inventado en el cliente.
+    # Batch 7F — real-time ping to the recipient's personal room.
+    # The single emit point for ALL notification types. The client
+    # refetches /notifications when it arrives (ping→refetch pattern):
+    # if this transaction hasn't committed yet when the refetch lands, the
+    # fallback poll picks it up on the next tick — the client never holds
+    # made-up state.
     emit_to_user(user_id, "notification:new", {"type": notif_type})
     return notif
 
@@ -428,7 +428,7 @@ def _dispatch_my_reminders(user_id):
 
 
 # =========================================================
-# PAST-EVENT HELPERS (internal) — Tanda 7B
+# PAST-EVENT HELPERS (internal) — Batch 7B
 # =========================================================
 
 def _event_datetime(event):
@@ -460,12 +460,12 @@ def _event_is_past(event):
     return dt is not None and dt < datetime.utcnow()
 
 
-# Tanda 7F2 — "event:changed": ping en tiempo real a la AUDIENCIA de un
-# evento (creador + participantes + invitados pendientes + amigos del
-# creador si es público) cada vez que algo del evento cambia. El cliente
-# (Mapview) refetchea /events al recibirlo — el mapa de todos se
-# actualiza al instante al crear/editar/borrar/responder. Mismo patrón
-# ping→refetch que notification:new y chat:message.
+# Batch 7F2 — "event:changed": real-time ping to an event's AUDIENCE
+# (creator + participants + pending invitees + the creator's friends if
+# it's public) whenever anything about the event changes. The client
+# (Mapview) refetches /events when it arrives — everyone's map updates
+# instantly on create/edit/delete/respond. Same ping→refetch pattern as
+# notification:new and chat:message.
 
 def _event_audience_ids(event):
     ids = {event.creator_id}
@@ -477,9 +477,9 @@ def _event_audience_ids(event):
 
 
 def _emit_event_ping(event_or_ids, action, event_id=None):
-    """Acepta el objeto Event o un set de user_ids precalculado (útil en
-    delete_event, donde la audiencia hay que capturarla ANTES de borrar
-    la fila). Best-effort vía emit_to_user — jamás rompe la request."""
+    """Takes the Event object or a precomputed set of user_ids (useful in
+    delete_event, where the audience must be captured BEFORE the row is
+    deleted). Best-effort via emit_to_user — never breaks the request."""
     if isinstance(event_or_ids, (set, frozenset, list, tuple)):
         ids, eid = set(event_or_ids), event_id
     else:
@@ -561,19 +561,19 @@ def _can_access_room(room, user_id):
 
 
 def _room_member_ids(room):
-    """User ids con acceso a la sala (participantes del evento o par del DM)."""
+    """User ids with access to the room (event participants or the DM pair)."""
     if room.type == "event":
         return [p.id for p in room.event.participants] if room.event else []
     return [uid for uid in (room.user_a_id, room.user_b_id) if uid is not None]
 
 
 def _emit_chat_ping(room):
-    """Tanda 7F — aviso en tiempo real a todos los miembros de la sala.
+    """Batch 7F — real-time heads-up to every member of the room.
 
-    Se emite DESPUÉS del commit del mensaje. Incluye al emisor a
-    propósito: así sus otras pestañas/dispositivos también refrescan la
-    lista de chats. Payload mínimo {room_id}; el cliente refetchea por
-    la API REST (patrón ping→refetch).
+    Emitted AFTER the message commit. Includes the sender on purpose:
+    that way their other tabs/devices also refresh the chat list.
+    Minimal payload {room_id}; the client refetches through the REST
+    API (ping→refetch pattern).
     """
     for uid in _room_member_ids(room):
         emit_to_user(uid, "chat:message", {"room_id": room.id})
@@ -614,15 +614,6 @@ def _accepted_friend_count(user_id):
         (Friendship.requester_id == user_id) | (
             Friendship.addressee_id == user_id),
     ).count()
-
-
-# =========================================================
-# HELLO
-# =========================================================
-
-@api.route('/hello', methods=['GET'])
-def handle_hello():
-    return jsonify({"message": "Hello! I'm a message that came from the backend"}), 200
 
 
 # =========================================================
@@ -679,8 +670,8 @@ def register():
     if not email or not password or not username:
         return jsonify({"msg": "Email, username and password are required"}), 400
 
-    # Tanda 7D — misma regla mínima que reset-password (antes register
-    # aceptaba contraseñas de 1 carácter).
+    # Batch 7D — same minimum rule as reset-password (register used to
+    # accept 1-character passwords).
     if not isinstance(password, str) or len(password) < 6:
         return jsonify({"msg": "Password must be at least 6 characters"}), 400
 
@@ -701,7 +692,7 @@ def register():
         username=username,
         password=generate_password_hash(password),
         is_active=True,
-        # Tanda 7E — nace sin verificar; se confirma con el link del email.
+        # Batch 7E — starts unverified; confirmed via the email link.
         email_verified=False,
         account_type=account_type,
         # #6 — full name stored in first_name; birthdate doubles as age; gender.
@@ -733,13 +724,13 @@ def register():
         db.session.add(business)
         db.session.commit()
 
-    # Tanda 7E — email de confirmación (best-effort: si el SMTP no está
-    # configurado o falla, el registro NO se rompe; el front informa).
+    # Batch 7E — confirmation email (best-effort: if SMTP isn't configured
+    # or fails, registration does NOT break; the frontend tells the user).
     email_sent = False
     if mail_configured():
         token = _make_email_token(new_user.id, EMAIL_VERIFY_SALT)
-        # El link apunta al BACKEND, que valida y redirige al login del
-        # frontend con ?verified=1|0 (un email no puede hacer fetch).
+        # The link points to the BACKEND, which validates and redirects to the
+        # frontend login with ?verified=1|0 (an email can't do a fetch).
         verify_url = "{}/api/verify-email/{}".format(
             request.url_root.rstrip("/").replace("http://", "https://"), token)
         email_sent = bool(send_verification_email(new_user, verify_url))
@@ -752,8 +743,8 @@ def register():
     }), 201
 
 
-# Tanda 7E — el usuario clica el link del email: validamos el token y
-# redirigimos al login del frontend con el resultado en la query string.
+# Batch 7E — the user clicks the email link: we validate the token and
+# redirect to the frontend login with the result in the query string.
 @api.route('/verify-email/<token>', methods=['GET'])
 def verify_email(token):
     front = frontend_base_url()
@@ -813,14 +804,14 @@ def login():
         expires_delta=JWT_LIFETIME,
     )
 
-    # Tanda 7D — la sesión del navegador es la cookie httpOnly (el JS no
-    # puede leerla → inmune a exfiltración por XSS). En el body viajan:
-    #   - user        → datos de UI que el front persiste
-    #   - csrf_token  → anti-CSRF double-submit (header X-CSRF-TOKEN);
-    #                   va en el body porque en dev el front no puede
-    #                   leer cookies del dominio de la API
-    #   - token       → SOLO para Postman/clientes API (vía Bearer).
-    #                   El frontend web lo ignora y no lo persiste.
+    # Batch 7D — the browser session is the httpOnly cookie (JS can't
+    # read it → immune to XSS exfiltration). The body carries:
+    #   - user        → UI data the frontend persists
+    #   - csrf_token  → double-submit anti-CSRF (X-CSRF-TOKEN header);
+    #                   sent in the body because in dev the frontend can't
+    #                   read cookies from the API's domain
+    #   - token       → ONLY for Postman/API clients (Bearer path).
+    #                   The web frontend ignores it and never stores it.
     resp = jsonify({
         "msg":        "Login successful",
         "user":       user.serialize(),
@@ -835,16 +826,16 @@ def login():
 
 
 # =========================================================
-# LOGOUT — Tanda 7D
+# LOGOUT — Batch 7D
 # =========================================================
 
 @api.route('/logout', methods=['POST'])
 def logout():
-    """Borra las cookies de sesión (httpOnly + csrf).
+    """Clears the session cookies (httpOnly + csrf).
 
-    Sin @jwt_required a propósito: un logout debe funcionar aunque la
-    cookie ya haya expirado — siempre responde 200 y deja el navegador
-    limpio.
+    No @jwt_required on purpose: logout must work even if the cookie
+    has already expired — it always answers 200 and leaves the browser
+    clean.
     """
     resp = jsonify({"msg": "Logged out"})
     unset_jwt_cookies(resp)
@@ -852,15 +843,15 @@ def logout():
 
 
 # =========================================================
-# MEDIA UPLOAD — Tanda 7V (Cloudinary)
+# MEDIA UPLOAD — Batch 7V (Cloudinary)
 # =========================================================
-# Hasta ahora las imágenes (perfil, evento, chat) se guardaban como
-# base64 DENTRO de la base de datos y viajaban completas en cada
-# respuesta (GET /events con 20 eventos con foto ≈ varios MB). Este
-# endpoint las sube a Cloudinary y devuelve la URL hosteada: en la
-# base solo se guarda la URL (~100 bytes) y el navegador descarga la
-# imagen del CDN, cacheada. Los datos base64 ya existentes siguen
-# funcionando (los campos son Text y el front pinta ambos formatos).
+# Images (profile, event, chat) used to be stored as base64 INSIDE
+# the database and travelled in full in every response (GET /events
+# with 20 events with photos ≈ several MB). This endpoint uploads them
+# to Cloudinary and returns the hosted URL: the database stores only
+# the URL (~100 bytes) and the browser downloads the image from the
+# CDN, cached. Existing base64 data keeps working (the fields are Text
+# and the frontend renders both formats).
 
 @api.route('/upload', methods=['POST'])
 @jwt_required()
@@ -871,8 +862,9 @@ def upload_media():
     Devuelve {"url": "https://res.cloudinary.com/..."}.
     """
     if not os.getenv("CLOUDINARY_URL"):
-        # Sin credenciales el front cae solo al modo legacy (base64
-        # directo a la base) — la app no se rompe, solo no optimiza.
+        # Without credentials the frontend falls back to legacy mode on its own
+        # (base64 straight into the database) — the app doesn't break, it just
+        # doesn't optimise.
         return jsonify({"msg": "Media uploads not configured (missing CLOUDINARY_URL)"}), 503
 
     body = request.get_json() or {}
@@ -882,21 +874,21 @@ def upload_media():
 
     if not isinstance(data_url, str) or not data_url.startswith("data:"):
         return jsonify({"msg": "data_url (base64 data URL) is required"}), 400
-    # ~12 MB de base64 ≈ 9 MB reales — tope generoso (el front ya
-    # comprime imágenes a ~250-500 KB antes de llegar aquí).
+    # ~12 MB of base64 ≈ 9 MB real — a generous cap (the frontend already
+    # compresses images to ~250-500 KB before they get here).
     if len(data_url) > 12_000_000:
         return jsonify({"msg": "File too large"}), 413
 
-    # Los PDF (documentos de prueba) se suben como "raw": Cloudinary bloquea
-    # por defecto la ENTREGA de PDFs subidos como imagen, pero los "raw" se
-    # sirven sin restricción → el revisor siempre puede abrir la prueba.
-    # Imagen / audio / vídeo siguen con "auto".
+    # PDFs (proof documents) are uploaded as "raw": Cloudinary blocks
+    # DELIVERY of PDFs uploaded as images by default, but "raw" files are
+    # served without restriction → the reviewer can always open the proof.
+    # Image / audio / video stay on "auto".
     is_pdf = data_url[:64].lower().startswith("data:application/pdf")
     try:
         result = cloudinary.uploader.upload(
             data_url,
             folder="sidequest/{}".format(kind),
-            # "auto": imagen y audio/vídeo (notas de voz del chat).
+            # "auto": images and audio/video (chat voice notes).
             resource_type="raw" if is_pdf else "auto",
         )
     except Exception:
@@ -906,18 +898,18 @@ def upload_media():
 
 
 # =========================================================
-# PASSWORD RECOVERY — Tanda 7E (email-link flow)
+# PASSWORD RECOVERY — Batch 7E (email-link flow)
 # =========================================================
-# Sustituye al antiguo POST /reset-password "directo", que permitía a
-# CUALQUIERA cambiar la contraseña de un usuario sabiendo su username
-# (compromiso MVP documentado). Ahora son dos pasos:
+# Replaces the old "direct" POST /reset-password, which let ANYONE
+# change a user's password just by knowing their username (a
+# documented MVP compromise). It's now two steps:
 #
 #   1. POST /password-recovery {identifier}
-#        → si la cuenta existe, envía un email con un link firmado
-#          (caducidad 1 h). SIEMPRE responde 200 con el mismo mensaje
-#          para no revelar qué emails/usernames existen (anti-enumeración).
+#        → if the account exists, sends an email with a signed link
+#          (expires in 1 h). ALWAYS answers 200 with the same message
+#          so it doesn't reveal which emails/usernames exist (anti-enumeration).
 #   2. POST /password-reset-confirm {token, password}
-#        → valida el token y guarda la nueva contraseña.
+#        → validates the token and saves the new password.
 
 @api.route('/password-recovery', methods=['POST'])
 def password_recovery():
@@ -942,24 +934,24 @@ def password_recovery():
     ).first()
 
     if user:
-        # Tanda 7H — "un solo uso" sin tablas: el token lleva una huella
-        # del hash ACTUAL de la contraseña. Al cambiarla, la huella deja
-        # de coincidir → el mismo link ya no vale (ni reutilizado del
-        # historial, ni si la contraseña cambió por otra vía).
+        # Batch 7H — "single use" without tables: the token carries a
+        # fingerprint of the CURRENT password hash. Once the password changes,
+        # the fingerprint stops matching → the same link no longer works
+        # (whether reused from history or if the password changed another way).
         token = _make_email_token(
             user.id, PASSWORD_RESET_SALT,
             extra={"pw": (user.password or "")[-12:]},
         )
-        # Tanda 7H — token por QUERY STRING, no por path: los tokens de
-        # itsdangerous llevan puntos y el dev-server de Vite trata todo
-        # path cuyo último segmento contiene "." como un fichero (no
-        # aplica el fallback SPA) → 404 al abrir el link del email.
-        # La query string no afecta al fallback en ningún servidor.
+        # Batch 7H — token in the QUERY STRING, not the path: itsdangerous
+        # tokens contain dots, and Vite's dev server treats any path whose
+        # last segment contains "." as a file (no SPA fallback) → 404 when
+        # opening the email link. The query string doesn't affect the
+        # fallback on any server.
         reset_url = "{}/reset-password?token={}".format(
             frontend_base_url(), token)
         send_password_reset_email(user, reset_url)
 
-    # Mismo 200 exista o no la cuenta — anti user-enumeration.
+    # Same 200 whether or not the account exists — anti user-enumeration.
     return jsonify({
         "msg": "If that account exists, we've sent a reset link to its email."
     }), 200
@@ -987,31 +979,18 @@ def password_reset_confirm():
     if not user:
         return jsonify({"msg": "Account no longer exists"}), 404
 
-    # Tanda 7H — un solo uso: si la contraseña ya cambió desde que se
-    # emitió el link, la huella no coincide y el token queda inservible.
+    # Batch 7H — single use: if the password has changed since the link
+    # was issued, the fingerprint doesn't match and the token is useless.
     if data.get("pw") != (user.password or "")[-12:]:
         return jsonify({
             "msg": "This reset link has already been used. Request a new one."
         }), 400
 
     user.password = generate_password_hash(password)
-    # De paso: si llegó al email, el email es suyo — lo marcamos verificado.
+    # While we're at it: if they reached the email, the email is theirs — mark it verified.
     user.email_verified = True
     db.session.commit()
     return jsonify({"msg": "Password updated. You can now log in."}), 200
-
-
-# =========================================================
-# PRIVATE
-# =========================================================
-
-@api.route('/private', methods=['GET'])
-@jwt_required()
-def private():
-    user = User.query.get(get_jwt_identity())
-    if not user:
-        return jsonify({"msg": "User not found"}), 404
-    return jsonify({"msg": "Private route accessed", "user": user.serialize()}), 200
 
 
 # =========================================================
@@ -1107,8 +1086,8 @@ def create_event():
 
     # Pro-only ticket price (ignored / rejected for non-pro creators).
     biz = db.session.get(Business, body.get("business_id")) if body.get("business_id") else None
-    # Phase 5b — solo owner/manager/editor del business pueden crear un event
-    # atado a ese business (antes no se verificaba → cualquiera podía atarlo).
+    # Phase 5b — only the business's owner/manager/editor can create an event
+    # tied to that business (this wasn't checked before → anyone could tie it).
     if biz and _business_role(current_user_id, biz) not in ("owner", "manager", "editor"):
         return jsonify({
             "msg": "You can't create events for this business.",
@@ -1221,9 +1200,9 @@ def create_event():
 @jwt_required()
 def get_events():
     current_user_id = int(get_jwt_identity())
-    # Tanda 7C — Los eventos que el creador marcó como NO realizados
-    # (happened == False) desaparecen de la UI (mapa, listas, calendario)
-    # pero permanecen en la base como "creado pero cancelado".
+    # Batch 7C — Events the creator marked as NOT happened
+    # (happened == False) disappear from the UI (map, lists, calendar)
+    # but stay in the database as "created but cancelled".
     all_events = Event.query.filter(
         or_(Event.happened.is_(None), Event.happened.is_(True))
     ).all()
@@ -1568,11 +1547,11 @@ def respond_event(event_id):
         }), 200
 
     if is_participant:
-        # IDEMPOTENCIA: leer el rsvp ANTES de actualizar para detectar
-        # si el usuario realmente está cambiando su respuesta o si solo
-        # hizo click varias veces en la misma. Sin este check, cada
-        # click — aunque sea sobre la opción ya activa — genera una
-        # notificación nueva para el creador (spam).
+        # IDEMPOTENCY: read the rsvp BEFORE updating, to tell whether the
+        # user is really changing their answer or just clicked the same one
+        # several times. Without this check, every click — even on the
+        # already-active option — creates a new notification for the
+        # creator (spam).
         previous_row = db.session.execute(
             text(
                 "SELECT rsvp FROM event_participants "
@@ -1586,8 +1565,8 @@ def respond_event(event_id):
                 "UPDATE event_participants SET rsvp = :r WHERE event_id = :eid AND user_id = :uid"),
             {"r": response, "eid": event_id, "uid": current_user_id},
         )
-        # Solo notificamos al creador si el valor cambió REALMENTE.
-        # Mismo click → mismo valor → sin notif duplicada.
+        # Only notify the creator if the value REALLY changed.
+        # Same click → same value → no duplicate notification.
         if previous_rsvp != response:
             _notify_rsvp_changed(event, responder, response)
         # Already in the event: any leftover invite notification is stale.
@@ -1628,105 +1607,6 @@ def respond_event(event_id):
         }), 200
 
     return jsonify({"msg": "No pending invitation and not a participant"}), 404
-
-
-# ---------- RSVP (legacy, participants only) ----------
-@api.route('/events/<int:event_id>/rsvp', methods=['PATCH'])
-@jwt_required()
-def rsvp_event(event_id):
-    current_user_id = int(get_jwt_identity())
-    event = db.session.get(Event, event_id)
-    if not event:
-        return jsonify({"msg": "Event not found"}), 404
-
-    if current_user_id not in [p.id for p in event.participants]:
-        return jsonify({"msg": "You are not a participant of this event"}), 403
-
-    body = request.get_json() or {}
-    rsvp = body.get("rsvp")
-    if rsvp not in ("going", "maybe", "not_going"):
-        return jsonify({"msg": "rsvp must be one of: going, maybe, not_going"}), 400
-
-    # IDEMPOTENCIA: mismo patrón que respond_event — sin esto, click
-    # repetido en el mismo botón crea N notifs duplicadas.
-    previous_row = db.session.execute(
-        text(
-            "SELECT rsvp FROM event_participants "
-            "WHERE event_id = :eid AND user_id = :uid"),
-        {"eid": event_id, "uid": current_user_id},
-    ).first()
-    previous_rsvp = previous_row[0] if previous_row else None
-
-    db.session.execute(
-        text("UPDATE event_participants SET rsvp = :r WHERE event_id = :eid AND user_id = :uid"),
-        {"r": rsvp, "eid": event_id, "uid": current_user_id},
-    )
-    responder = db.session.get(User, current_user_id)
-    if previous_rsvp != rsvp:
-        _notify_rsvp_changed(event, responder, rsvp)
-    db.session.commit()
-    if previous_rsvp != rsvp:
-        _emit_event_ping(event, "rsvp")
-    return jsonify({
-        "msg": "RSVP updated" if previous_rsvp != rsvp else "RSVP unchanged",
-        "event": event.serialize(current_user_id=current_user_id),
-    }), 200
-
-
-# ---------- ACCEPT / REFUSE (legacy aliases of /respond) ----------
-@api.route('/events/<int:event_id>/accept', methods=['PUT'])
-@jwt_required()
-def accept_event_invitation(event_id):
-    """Legacy: same as POSTing { response: 'going' } to /respond."""
-    current_user_id = int(get_jwt_identity())
-    event = db.session.get(Event, event_id)
-    if not event:
-        return jsonify({"msg": "Event not found"}), 404
-
-    inv = EventInvitation.query.filter_by(
-        event_id=event_id, user_id=current_user_id).first()
-    if not inv:
-        return jsonify({"msg": "No pending invitation for this event"}), 404
-
-    user = db.session.get(User, current_user_id)
-    if user not in event.participants:
-        event.participants.append(user)
-    db.session.delete(inv)
-    _clear_event_invite_notifications(event_id, current_user_id)
-    db.session.flush()
-    db.session.execute(
-        text("UPDATE event_participants SET rsvp = 'going' WHERE event_id = :eid AND user_id = :uid"),
-        {"eid": event_id, "uid": current_user_id},
-    )
-    _notify_rsvp_changed(event, user, "going")
-    db.session.commit()
-    _emit_event_ping(event, "rsvp")
-    _ping_bell(current_user_id)
-    return jsonify({"msg": "Invitation accepted", "event": event.serialize(current_user_id=current_user_id)}), 200
-
-
-@api.route('/events/<int:event_id>/refuse', methods=['PUT'])
-@jwt_required()
-def refuse_event_invitation(event_id):
-    """Legacy: same as POSTing { response: 'not_going' } to /respond."""
-    current_user_id = int(get_jwt_identity())
-    event = db.session.get(Event, event_id)
-    if not event:
-        return jsonify({"msg": "Event not found"}), 404
-
-    inv = EventInvitation.query.filter_by(
-        event_id=event_id, user_id=current_user_id).first()
-    if not inv:
-        return jsonify({"msg": "No pending invitation for this event"}), 404
-
-    responder = db.session.get(User, current_user_id)
-    db.session.delete(inv)
-    _clear_event_invite_notifications(event_id, current_user_id)
-    _notify_rsvp_changed(event, responder, "not_going")
-    db.session.commit()
-    _emit_event_ping(event, "rsvp")
-    _ping_bell(current_user_id)
-    return jsonify({"msg": "Invitation refused"}), 200
 
 
 # ---------- LEAVE EVENT ----------
@@ -1781,7 +1661,7 @@ def delete_event(event_id):
         if not is_creator:
             return jsonify({"msg": "Only the creator can delete this event"}), 403
 
-    # Tanda 7B/7C — Past events are history: they can NEVER be deleted.
+    # Batch 7B/7C — Past events are history: they can NEVER be deleted.
     if _event_is_past(event):
         return jsonify({
             "msg": "Past events cannot be deleted. Please confirm whether "
@@ -1816,7 +1696,7 @@ def _perform_event_deletion(event, actor_id):
     """Tear an event down and notify everyone. Shared by the direct delete
     (owner/manager / non-business creator) and the approval path."""
     event_id = event.id
-    # Tanda 7F2 — capture the audience BEFORE clearing participants / deleting.
+    # Batch 7F2 — capture the audience BEFORE clearing participants / deleting.
     audience = _event_audience_ids(event)
     actor = db.session.get(User, actor_id)
 
@@ -1853,8 +1733,8 @@ def _perform_event_deletion(event, actor_id):
     return jsonify({"msg": "Event deleted"}), 200
 
 
-# Tanda 7B — El creador responde a la pregunta "¿el evento pasó como
-# previsto?" que le llega por la notificación event_confirmation.
+# Batch 7B — The creator answers the question "did the event happen as
+# planned?" that reaches them through the event_confirmation notification.
 @api.route('/events/<int:event_id>/confirm', methods=['PUT'])
 @jwt_required()
 def confirm_event(event_id):
@@ -1891,14 +1771,14 @@ def confirm_event(event_id):
         if (n.payload or {}).get("event_id") == event_id:
             payload = dict(n.payload or {})
             payload["response"] = "yes" if happened else "no"
-            # Reasignar un dict NUEVO — mutar el JSON in-place no dispara
-            # el change-tracking de SQLAlchemy y el stamp no se guardaría.
+            # Assign a NEW dict — mutating the JSON in place doesn't trigger
+            # SQLAlchemy's change tracking, so the stamp wouldn't be saved.
             n.payload = payload
             n.is_read = True
 
     db.session.commit()
-    # Tanda 7F2 — clave cuando happened == False: el evento desaparece de
-    # la UI de TODOS (get_events lo filtra) → sus mapas deben refrescar.
+    # Batch 7F2 — key when happened == False: the event disappears from
+    # EVERYONE's UI (get_events filters it out) → their maps must refresh.
     _emit_event_ping(event, "confirmed")
     return jsonify({
         "msg": "Event confirmed" if happened else "Event marked as not happened",
@@ -1947,7 +1827,7 @@ def remove_participant(event_id, user_id):
                 },
             )
         db.session.commit()
-        # El expulsado ya no está en la audiencia — ping aparte para él.
+        # The removed user is no longer in the audience — ping them separately.
         _emit_event_ping(event, "removed")
         emit_to_user(user_id, "event:changed",
                      {"event_id": event.id, "action": "removed"})
@@ -2108,7 +1988,6 @@ def _approve_suggestion_internal(event, sug):
     creator = event.creator
     target = sug.suggested_user
     suggester_id = sug.suggested_by_id
-    suggester_user = sug.suggested_by
     target_id_snapshot = sug.suggested_user_id
     target_username_snapshot = target.username if target else None
 
@@ -2216,8 +2095,8 @@ def approve_suggestion(event_id, suggestion_id):
 
     inv = _approve_suggestion_internal(event, sug)
     db.session.commit()
-    # Tanda 7F2 — el sugerido ahora tiene invitación pendiente: su mapa
-    # (filtro "Invited") y el badge del creador deben refrescar.
+    # Batch 7F2 — the suggested user now has a pending invitation: their map
+    # ("Invited" filter) and the creator's badge must refresh.
     _emit_event_ping(event, "invited")
     return jsonify({
         "msg": "Suggestion approved",
@@ -2366,9 +2245,9 @@ def list_friends():
     ).all()
     data = [f.serialize(current_user_id=current_user_id) for f in friendships]
 
-    # Tanda 7C — Reward visible entre amigos: añadimos el nivel de
-    # actividad de cada amigo (aro de color del avatar en el frontend).
-    # Una sola query agrupada para toda la lista — ver _activity_levels_for.
+    # Batch 7C — Reward visible among friends: we add each friend's
+    # activity level (coloured ring around the avatar in the frontend).
+    # A single grouped query for the whole list — see _activity_levels_for.
     friend_ids = [d["friend"]["id"] for d in data if d.get("friend")]
     levels = _activity_levels_for(friend_ids)
     for d in data:
@@ -2633,11 +2512,11 @@ def search_users():
 # PROFILE
 # =========================================================
 
-# Tanda 7C — Niveles de actividad = etapas de la reward. La paleta del
-# frontend (aro del avatar) está mapeada 1:1 a estos strings:
-#   "Low activity"  → aro gris      (< 2 eventos/semana en 4 semanas)
-#   "Active"        → aro cian      (2 - 3 eventos/semana)
-#   "Very active"   → aro verde     (≥ 3 eventos/semana)
+# Batch 7C — Activity levels = reward stages. The frontend palette
+# (avatar ring) maps 1:1 to these strings:
+#   "Low activity"  → grey ring     (< 2 events/week over 4 weeks)
+#   "Active"        → cyan ring     (2 - 3 events/week)
+#   "Very active"   → green ring    (≥ 3 events/week)
 def _level_from_avg(avg_per_week):
     if avg_per_week < 2:
         return "Low activity"
@@ -2661,8 +2540,8 @@ def _activity_levels_for(user_ids):
     today = datetime.utcnow().date()
     window_start = today - timedelta(weeks=4)
 
-    # Las fechas son strings ISO ("YYYY-MM-DD"): comparan correctamente
-    # como texto plano, así el filtro corre entero en SQL.
+    # Dates are ISO strings ("YYYY-MM-DD"): they compare correctly as
+    # plain text, so the whole filter runs in SQL.
     rows = db.session.execute(
         text(
             "SELECT ep.user_id, COUNT(*) "
@@ -2691,10 +2570,10 @@ def _activity_levels_for(user_ids):
 def _compute_stats(user_id):
     """Aggregate activity stats for one user.
 
-    Tanda 7C — two changes vs the original:
+    Batch 7C — two changes vs the original:
       * Events the creator marked as NOT happened (happened == False)
-        count for NOTHING: ni created, ni participated, ni nivel. Siguen
-        en la base como "creado pero cancelado" (dato para más adelante).
+        count for NOTHING: not created, not participated, not level. They
+        stay in the database as "created but cancelled" (data for later).
       * The old version loaded EVERY event in the database to count one
         user's participations; rewritten as aggregate SQL so profiles and
         the friends list stay fast as the table grows.
@@ -2707,9 +2586,9 @@ def _compute_stats(user_id):
         or_(Event.happened.is_(None), Event.happened.is_(True)),
     ).count()
 
-    # Participated = eventos pasados (date <= hoy, mismo criterio que la
-    # versión anterior) donde el user figura en event_participants y el
-    # evento no fue cancelado. Fechas ISO → comparación como string.
+    # Participated = past events (date <= today, same rule as the previous
+    # version) where the user is in event_participants and the event
+    # wasn't cancelled. ISO dates → string comparison.
     row = db.session.execute(
         text(
             "SELECT COUNT(*), "
@@ -2950,26 +2829,6 @@ def list_chat_rooms():
     return jsonify([r.serialize(current_user_id=current_user_id) for r in visible]), 200
 
 
-@api.route('/chat/unread-count', methods=['GET'])
-@jwt_required()
-def chat_unread_count():
-    current_user_id = int(get_jwt_identity())
-    all_rooms = ChatRoom.query.all()
-    total = 0
-    for r in all_rooms:
-        if not _can_access_room(r, current_user_id):
-            continue
-        membership = next(
-            (m for m in r.memberships if m.user_id == current_user_id), None)
-        last_read_at = membership.last_read_at if membership else None
-        for msg in r.messages:
-            if msg.sender_id == current_user_id or msg.deleted:
-                continue
-            if last_read_at is None or msg.created_at > last_read_at:
-                total += 1
-    return jsonify({"unread_count": total}), 200
-
-
 @api.route('/chat/rooms/<int:room_id>/read', methods=['PUT'])
 @jwt_required()
 def mark_chat_room_read(room_id):
@@ -2983,9 +2842,9 @@ def mark_chat_room_read(room_id):
     membership = _get_or_create_membership(room_id, current_user_id)
     membership.last_read_at = datetime.utcnow()
     db.session.commit()
-    # Tanda 7T — read-sync: aviso a MIS otras superficies/sesiones (modal
-    # del Navbar, página Messages, EventModal, otra pestaña…) de que esta
-    # sala quedó leída → todas refrescan badges y listas al instante.
+    # Batch 7T — read-sync: tells MY other surfaces/sessions (Navbar modal,
+    # Messages page, EventModal, another tab…) that this room is now read
+    # → they all refresh badges and lists instantly.
     emit_to_user(current_user_id, "chat:read", {"room_id": room_id})
     return jsonify({
         "msg": "Room marked as read",
@@ -3184,67 +3043,6 @@ def delete_room_message(room_id, msg_id):
     return jsonify({"msg": "Message deleted", "message": msg.serialize()}), 200
 
 
-# ---------- LEGACY: event chat shortcuts ----------
-
-@api.route('/events/<int:event_id>/chat/messages', methods=['GET'])
-@jwt_required()
-def list_event_messages(event_id):
-    current_user_id = int(get_jwt_identity())
-    event = db.session.get(Event, event_id)
-    if not event:
-        return jsonify({"msg": "Event not found"}), 404
-    if current_user_id not in [p.id for p in event.participants]:
-        return jsonify({"msg": "Not a participant of this event"}), 403
-
-    room = ChatRoom.query.filter_by(type="event", event_id=event_id).first()
-    if not room:
-        room = ChatRoom(type="event", event_id=event_id)
-        db.session.add(room)
-        db.session.commit()
-
-    messages = ChatMessage.query.filter_by(
-        room_id=room.id).order_by(ChatMessage.created_at).all()
-    return jsonify({"room_id": room.id, "messages": [m.serialize() for m in messages]}), 200
-
-
-@api.route('/events/<int:event_id>/chat/messages', methods=['POST'])
-@jwt_required()
-def post_event_message(event_id):
-    current_user_id = int(get_jwt_identity())
-    event = db.session.get(Event, event_id)
-    if not event:
-        return jsonify({"msg": "Event not found"}), 404
-    if current_user_id not in [p.id for p in event.participants]:
-        return jsonify({"msg": "Not a participant of this event"}), 403
-
-    body = request.get_json() or {}
-    text_v = (body.get("text") or "").strip() or None
-    media_url = body.get("media_url") or None
-    media_type = body.get("media_type") or None
-
-    if not text_v and not media_url:
-        return jsonify({"msg": "text or media_url is required"}), 400
-    if media_url and media_type not in ("image", "audio"):
-        return jsonify({"msg": "media_type must be 'image' or 'audio' when media_url is set"}), 400
-
-    room = ChatRoom.query.filter_by(type="event", event_id=event_id).first()
-    if not room:
-        room = ChatRoom(type="event", event_id=event_id)
-        db.session.add(room)
-        db.session.flush()
-
-    msg = ChatMessage(
-        room_id=room.id, sender_id=current_user_id,
-        text=text_v, media_url=media_url, media_type=media_type,
-    )
-    db.session.add(msg)
-    membership = _get_or_create_membership(room.id, current_user_id)
-    membership.last_read_at = datetime.utcnow()
-    db.session.commit()
-    _emit_chat_ping(room)
-    return jsonify({"msg": "Message sent", "message": msg.serialize()}), 201
-
-
 # =========================================================
 # NOTIFICATIONS
 # =========================================================
@@ -3260,7 +3058,7 @@ def list_notifications():
         _dispatch_my_reminders(current_user_id)
     except Exception:
         db.session.rollback()
-    # Tanda 7B — same lazy pattern for the post-event "did it happen?"
+    # Batch 7B — same lazy pattern for the post-event "did it happen?"
     # question to the creator.
     try:
         _dispatch_my_event_confirmations(current_user_id)
@@ -3288,7 +3086,7 @@ def notifications_unread_count():
         _dispatch_my_reminders(current_user_id)
     except Exception:
         db.session.rollback()
-    # Tanda 7B — post-event confirmation question for creators.
+    # Batch 7B — post-event confirmation question for creators.
     try:
         _dispatch_my_event_confirmations(current_user_id)
     except Exception:
@@ -4364,19 +4162,19 @@ def create_team_invite(business_id):
     if role not in TEAM_ROLES:
         return jsonify({"msg": "role must be one of: manager, editor, viewer"}), 400
 
-    # lstrip("@") por si el front manda "@usuario" (seguridad extra).
+    # lstrip("@") in case the frontend sends "@username" (extra safety).
     email = (body.get("email") or "").strip().lower().lstrip("@") or None
     username = (body.get("username") or "").strip().lstrip("@") or None
 
-    # Resolver el destinatario (si lo hay) ANTES de crear, para deduplicar.
+    # Resolve the recipient (if any) BEFORE creating, to deduplicate.
     target = None
     if username:
         target = User.query.filter_by(username=username).first()
     elif email:
         target = User.query.filter(User.email == email).first()
 
-    # Dedup de invitaciones DIRIGIDas (los enlaces abiertos sí pueden ser varios,
-    # cada uno de un solo uso):
+    # Dedup of DIRECTED invitations (open links can be several,
+    # each single-use):
     if target:
         if target.id == biz.owner_id:
             return jsonify({"msg": "This user is the owner of the company.",

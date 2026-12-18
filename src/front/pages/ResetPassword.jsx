@@ -5,15 +5,15 @@ import { FiLock, FiCheckCircle } from "react-icons/fi";
 import logoSideQuest from "../assets/img/logoSideQuest.png";
 
 // ════════════════════════════════════════════════════════════════
-// ResetPassword — Tanda 7E (email-link flow, paso 2)
+// ResetPassword — Batch 7E (email-link flow, step 2)
 // ════════════════════════════════════════════════════════════════
 //
-// Destino del link que llega por email: /reset-password/<token>.
-// El token va firmado por el backend (itsdangerous, caducidad 1 h);
-// aquí el usuario elige la contraseña nueva y se confirma con
+// Destination of the link that arrives by email: /reset-password?token=….
+// The token is signed by the backend (itsdangerous, expires in 1 h);
+// here the user picks the new password and it's confirmed with
 // POST /api/password-reset-confirm.
 //
-// Página PÚBLICA (sin sesión) — estilo idéntico a Login/Register.
+// PUBLIC page (no session) — styled exactly like Login/Register.
 // ════════════════════════════════════════════════════════════════
 
 const AUTH_CSS = `
@@ -67,10 +67,10 @@ const AUTH_CSS = `
 `;
 
 export const ResetPassword = () => {
-	// Tanda 7H — el token llega por query string (?token=...) porque los
-	// tokens de itsdangerous llevan puntos y Vite no aplica el fallback
-	// SPA a paths con "." (daba 404). Se acepta también el path param
-	// legacy para emails enviados antes del cambio.
+	// Batch 7H — the token arrives in the query string (?token=...) because
+	// itsdangerous tokens contain dots and Vite doesn't apply the SPA
+	// fallback to paths with "." (it gave a 404). The legacy path param is
+	// also accepted for emails sent before the change.
 	const { token: tokenFromPath } = useParams();
 	const [searchParams] = useSearchParams();
 	const token = searchParams.get("token") || tokenFromPath || "";

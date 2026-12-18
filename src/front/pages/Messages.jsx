@@ -12,11 +12,10 @@ import {
 import useGlobalReducer from "../hooks/useGlobalReducer.jsx";
 import { useChat } from "../hooks/useChat.jsx";
 import { api } from "../services/api";
-// Tanda 7F2 — la lista de rooms de esta página era estado LOCAL con un
-// poll de 5s y sin suscripción al socket: el hilo abierto se actualizaba
-// en vivo (useChat), pero la columna de conversaciones (previews, no
-// leídos, orden) no. Ahora escucha el mismo ping "chat:message" que el
-// Navbar.
+// Batch 7F2 — this page's room list was LOCAL state with a 5s poll
+// and no socket subscription: the open thread updated live (useChat),
+// but the conversations column (previews, unread, order) didn't. It
+// now listens for the same "chat:message" ping as the Navbar.
 import { getSocket } from "../services/socket";
 
 import "./messages.css";
@@ -125,7 +124,7 @@ const Messages = () => {
   const {
     messages, loading, sending,
     sendMessage, editMessage, deleteMessage,
-    // Tanda 7T — typing indicator
+    // Batch 7T — typing indicator
     typingUser, notifyTyping,
   } = useChat(selectedRoomId);
 
@@ -143,9 +142,9 @@ const Messages = () => {
   const audioChunksRef = useRef([]);
 
   // ── Load rooms + socket + poll (fallback) ─────────
-  // Tanda 7F2 — el ping "chat:message" del socket refresca la columna
-  // al instante (preview, contador de no leídos, orden); el intervalo
-  // baja de 5s a 30s y queda solo como red de seguridad.
+  // Batch 7F2 — the socket's "chat:message" ping refreshes the column
+  // instantly (preview, unread counter, order); the interval goes from
+  // 5s to 30s and stays only as a safety net.
   useEffect(() => {
     let alive = true;
     const load = async () => {
@@ -153,13 +152,13 @@ const Messages = () => {
         const data = await api.get("/chat/rooms");
         if (alive && Array.isArray(data)) setRooms(data);
       } catch (e) {
-        // Tanda 7F2 — fallo TRANSITORIO (blip de red, proxy, backend
-        // reiniciando): conservamos la última lista buena en vez de
-        // vaciarla. El setRooms([]) anterior hacía desaparecer la
-        // columna Y el hilo abierto (selectedRoom se deriva de rooms)
-        // en cada poll fallido, y reaparecían al siguiente — el
-        // "parpadeo" de la página. El próximo load (socket o poll de
-        // fallback) ya la refrescará.
+        // Batch 7F2 — TRANSIENT failure (network blip, proxy, backend
+        // restarting): we keep the last good list instead of emptying
+        // it. The old setRooms([]) made the column AND the open thread
+        // (selectedRoom is derived from rooms) disappear on every failed
+        // poll, and they reappeared on the next one — the page's
+        // "flicker". The next load (socket or fallback poll) will
+        // refresh it.
         console.error("load rooms:", e);
       } finally {
         if (alive) setLoadingList(false);
@@ -172,9 +171,9 @@ const Messages = () => {
     const onChatPing = () => load();
     if (socket) {
       socket.on("chat:message", onChatPing);
-      // Tanda 7T — read-sync: si marco una sala como leída en OTRA
-      // superficie (modal del Navbar, EventModal, otra pestaña), esta
-      // columna refresca sus contadores al instante.
+      // Batch 7T — read-sync: if I mark a room as read on ANOTHER
+      // surface (Navbar modal, EventModal, another tab), this column
+      // refreshes its counters instantly.
       socket.on("chat:read", onChatPing);
     }
 
@@ -265,9 +264,9 @@ const Messages = () => {
     e.target.value = "";
     if (!file) return;
     try {
-      // Tanda 7V — antes esta página mandaba el archivo SIN comprimir y
-      // en base64 directo a la base. Ahora: comprime + sube a Cloudinary
-      // y el mensaje guarda solo la URL (fallback base64 si falla).
+      // Batch 7V — this page used to send the file UNCOMPRESSED, as base64
+      // straight into the database. Now: compress + upload to Cloudinary,
+      // and the message stores only the URL (base64 fallback if it fails).
       const { compressAndUpload } = await import("../utils/uploadImage");
       const mediaUrl = await compressAndUpload(file, "chat");
       await sendMessage({ media_url: mediaUrl, media_type: "image" });
@@ -297,7 +296,7 @@ const Messages = () => {
         if (!chunks.length || !selectedRoomId) return;
         try {
           const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-          // Tanda 7V — audio a Cloudinary; fallback base64 si falla.
+          // Batch 7V — audio to Cloudinary; base64 fallback if it fails.
           const dataUrl = await fileToDataURL(blob);
           let mediaUrl = dataUrl;
           try {
@@ -361,14 +360,14 @@ const Messages = () => {
 
   return (
     <Container fluid className="sq-msg-page">
-      {/* SEMÁNTICA: h1 invisible para que Google y screen-readers
-          tengan un título de página claro. El "Tus Chats" visible
-          ya está como h5 dentro del list-header. */}
+      {/* SEMANTICS: invisible h1 so Google and screen readers have a
+          clear page title. The visible "Your Chats" is already an
+          h5 inside the list header. */}
       <h1 className="visually-hidden">
         SideQuest — Messages and chats
       </h1>
       <Row className="g-0 sq-msg-layout">
-        {/* ─────── LISTA ─────── */}
+        {/* ─────── LIST ─────── */}
         <Col
           xs={12} md={4} lg={3}
           className={`sq-msg-list ${selectedRoom ? "d-none d-md-flex" : ""}`}
@@ -524,7 +523,7 @@ const Messages = () => {
                 )}
               </div>
 
-              {/* Tanda 7T — typing indicator del otro miembro */}
+              {/* Batch 7T — typing indicator for the other member */}
               {typingUser && (
                 <div className="small text-secondary fst-italic px-3 pb-1">
                   @{typingUser} is typing…
@@ -565,7 +564,7 @@ const Messages = () => {
                       value={draft}
                       onChange={(e) => {
                         setDraft(e.target.value);
-                        // Tanda 7T — avisa "estoy escribiendo" (throttled).
+                        // Batch 7T — announces "I'm typing" (throttled).
                         notifyTyping();
                       }}
                       disabled={isRecording || !!editingId}

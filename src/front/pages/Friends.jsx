@@ -32,7 +32,7 @@ import {
 import useGlobalReducer from "../hooks/useGlobalReducer";
 import { UpgradePro } from "../components/UpgradePro";
 import { getStoredUser } from "../services/auth";
-// Onboarding interactivo — señal "mandó una solicitud de amistad".
+// Interactive onboarding — "sent a friend request" signal.
 import { announceTourAction, TOUR_ACTIONS } from "../services/tour";
 
 // =============================================================
@@ -163,39 +163,39 @@ const FRIENDS_CSS = `
   text-decoration: none;
   flex: 1;
   min-width: 0;
-  /* Clip cualquier hijo que se pase. La columna de texto se trunca abajo. */
+  /* Clip any child that overflows. The text column is truncated below. */
   overflow: hidden;
 }
 .friend-row-link:hover { color: var(--sq-text-strong); }
 
-/* ── FIX bug #4 — Estado de request se superpone con info ────────
-   Cada fila de incoming/outgoing es:
+/* ── FIX bug #4 — Request status overlaps the info ────────────
+   Each incoming/outgoing row is:
      <ListGroup.Item d-flex flex-wrap justify-content-between>
        <Link friend-row-link d-flex align-items-center gap-3>
-         <div style={avatarStyle(...)}>   ← avatar (style inline)
-         <div>                            ← columna texto
-           <div>{email}</div>             ← sin truncate
-           <div>Sent/Waiting {fecha}</div>← sin truncate
+         <div style={avatarStyle(...)}>   ← avatar (inline style)
+         <div>                            ← text column
+           <div>{email}</div>             ← not truncated
+           <div>Sent/Waiting {date}</div> ← not truncated
          </div>
        </Link>
        <Button>Cancel</Button>            ← outgoing
-       o
+       or
        <div d-flex gap-2>                 ← incoming (Accept + Refuse)
          <Button>Accept</Button>
          <Button>Refuse</Button>
        </div>
      </ListGroup.Item>
-   El problema:
-     - La columna de texto sin min-width:0 → el email NO encoge.
-     - El email/fecha sin white-space:nowrap+ellipsis → spillea al lado.
-     - Las acciones sin flex-shrink:0 → cuando hay poco espacio se
-       superponen visualmente con el final del texto.
+   The problem:
+     - Text column without min-width:0 → the email does NOT shrink.
+     - Email/date without white-space:nowrap+ellipsis → spills sideways.
+     - Actions without flex-shrink:0 → when space is tight they
+       visually overlap the end of the text.
    Fix:
-     - Columna de texto (la que NO tiene style inline) recibe
-       min-width:0 + flex:1 para que encoja correctamente.
-     - Ambas lineas internas truncan con ellipsis.
-     - Cluster de acciones (botón único o div con varios) recibe
-       flex-shrink:0 para no comprimirse jamás.
+     - The text column (the one WITHOUT an inline style) gets
+       min-width:0 + flex:1 so it shrinks properly.
+     - Both inner lines truncate with an ellipsis.
+     - The actions cluster (single button or a div with several) gets
+       flex-shrink:0 so it never squeezes.
    ─────────────────────────────────────────────────────────────── */
 .friend-row-link > div:not([style]) {
   min-width: 0;
@@ -217,12 +217,11 @@ const FRIENDS_CSS = `
 // =============================================================
 // HELPERS
 // =============================================================
-// Genera 1-2 letras a partir del username (o email como fallback
-// legacy). El nombre del param era "email" porque originalmente
-// recibía la dirección; ahora recibe username pero la lógica
-// sigue funcionando porque .split("@")[0] sobre un username no
-// modifica nada (los usernames no llevan "@"). Renombrado para
-// claridad. */
+// Builds 1-2 letters from the username (or the email, as a legacy
+// fallback). The param used to be called "email" because it
+// originally received the address; it now receives the username but
+// the logic still works because .split("@")[0] on a username changes
+// nothing (usernames have no "@"). Renamed for clarity.
 const initials = (nameOrEmail = "") =>
   nameOrEmail
     .split("@")[0]
@@ -231,15 +230,15 @@ const initials = (nameOrEmail = "") =>
     .join("")
     .slice(0, 2) || "?";
 
-// ── HARDENING búsqueda amigos (RGPD + anti-scraping) ─────────
-// MIN_SEARCH_CHARS: mínimo de caracteres antes de disparar la
-// búsqueda. Con 2 chars eras capaz de listar grandes porciones
-// de la base de usuarios; con 3 chars el espacio de búsquedas
-// posibles crece masivamente y se reduce el riesgo de scraping.
-// MAX_SEARCH_RESULTS: techo de resultados que MOSTRAMOS al user
-// (slice client-side). El backend probablemente devuelve más;
-// idealmente también se debería limitar en routes.py (LIMIT 20
-// en la query SQL) pero eso es backend.
+// ── Friend search HARDENING (GDPR + anti-scraping) ────────────
+// MIN_SEARCH_CHARS: minimum characters before the search fires.
+// With 2 chars you could list large chunks of the user base; with
+// 3 chars the space of possible searches grows massively and the
+// scraping risk drops.
+// MAX_SEARCH_RESULTS: cap on the results we SHOW the user
+// (client-side slice). The backend probably returns more; ideally
+// it should also be limited in routes.py (LIMIT 20 in the SQL
+// query), but that's backend.
 const MIN_SEARCH_CHARS = 3;
 const MAX_SEARCH_RESULTS = 20;
 
@@ -256,9 +255,9 @@ const avatarStyle = (seed) => ({
   flexShrink: 0,
 });
 
-// Tanda 7A — Avatar real (profile_picture_url) en las cartas de amigos.
-// Mismas dimensiones que avatarStyle para que las cartas no salten
-// cuando unos amigos tienen foto y otros no.
+// Batch 7A — Real avatar (profile_picture_url) on the friend cards.
+// Same dimensions as avatarStyle so the cards don't jump when some
+// friends have a photo and others don't.
 const avatarImgStyle = {
   width: 44,
   height: 44,
@@ -267,9 +266,9 @@ const avatarImgStyle = {
   flexShrink: 0,
 };
 
-// Tanda 7A — Primera frase de la bio del amigo (hasta el primer
-// . ! ? o salto de línea). Devuelve null si no hay bio; la carta
-// entonces no renderiza esa línea.
+// Batch 7A — First sentence of the friend's bio (up to the first
+// . ! ? or line break). Returns null if there's no bio; the card
+// then doesn't render that line.
 const firstSentence = (bio) => {
   const text = (bio || "").trim();
   if (!text) return null;
@@ -277,9 +276,9 @@ const firstSentence = (bio) => {
   return match ? match[0].trim() : null;
 };
 
-// Tanda 7C — Reward por actividad: el aro del avatar del amigo toma el
-// color de su nivel (lo envía /friends como friend.activity_level).
-// Misma paleta que el activity bar del perfil: gris / cian / verde.
+// Batch 7C — Activity reward: the friend's avatar ring takes the
+// colour of their level (sent by /friends as friend.activity_level).
+// Same palette as the profile's activity bar: grey / cyan / green.
 const RING_COLORS = {
   "Low activity": "var(--sq-muted)",
   "Active":       "var(--sq-info)",
@@ -357,11 +356,11 @@ export const Friends = () => {
 
   // ---- debounced search ----
   useEffect(() => {
-    // HARDENING: requerimos MIN_SEARCH_CHARS (=3) antes de pegarle
-    // al backend. Reduce drásticamente la superficie de scraping
-    // automatizado (con 2 chars un bot tenía 26²+26·10+10² ≈ 1300
-    // queries para barrer; con 3 chars son ~46k queries — mucho
-    // más caro y detectable por rate limit).
+    // HARDENING: we require MIN_SEARCH_CHARS (=3) before hitting
+    // the backend. Drastically reduces the surface for automated
+    // scraping (with 2 chars a bot needed 26²+26·10+10² ≈ 1300
+    // queries to sweep; with 3 chars it's ~46k queries — much
+    // more expensive and detectable by rate limiting).
     if (searchQ.trim().length < MIN_SEARCH_CHARS) {
       setSearchResults([]);
       return;
@@ -370,12 +369,12 @@ export const Friends = () => {
     const t = setTimeout(async () => {
       try {
         const r = await apiSearchUsers(searchQ.trim());
-        // HARDENING: ademas del min de chars, cortamos a 20
-        // resultados visibles. Si el backend devuelve 200, el
-        // usuario sólo ve los primeros 20 + un mensaje
-        // pidiendo que afine la búsqueda.
+        // HARDENING: besides the minimum chars, we cut to 20
+        // visible results. If the backend returns 200, the
+        // user only sees the first 20 + a message asking
+        // them to narrow the search.
         const limited = Array.isArray(r) ? r.slice(0, MAX_SEARCH_RESULTS) : [];
-        // Guardamos el total real para mostrar el indicador.
+        // We keep the real total to show the indicator.
         limited.__total = Array.isArray(r) ? r.length : 0;
         setSearchResults(limited);
       } catch (e) {
@@ -399,7 +398,7 @@ export const Friends = () => {
       const { friendship } = await apiSendRequest({ user_id: target.id });
       dispatch({ type: "add_outgoing_request", payload: friendship });
       showToast(`Request sent to ${target.username}`);
-      // Onboarding: el usuario acaba de enviar una solicitud de amistad.
+      // Onboarding: the user has just sent a friend request.
       announceTourAction(TOUR_ACTIONS.FRIEND_REQUESTED);
       setSearchResults((rs) =>
         rs.map((r) =>
@@ -577,7 +576,7 @@ export const Friends = () => {
               )}
             </InputGroup>
 
-            {/* Tip si el usuario está entre 1 y MIN_SEARCH_CHARS-1 chars */}
+            {/* Tip if the user is between 1 and MIN_SEARCH_CHARS-1 chars */}
             {searchQ.trim().length > 0 && searchQ.trim().length < MIN_SEARCH_CHARS && (
               <div className="mt-2 small text-secondary">
                 Type at least {MIN_SEARCH_CHARS} characters to search.
@@ -643,10 +642,9 @@ export const Friends = () => {
                   </ListGroup>
                 )}
 
-                {/* Indicador "X of Y" cuando el backend devuelve más
-                    de los que mostramos. Empuja al usuario a afinar
-                    el query en vez de hacer scroll infinito en una
-                    lista parcial. */}
+                {/* "X of Y" indicator when the backend returns more
+                    than we show. Nudges the user to narrow the query
+                    instead of infinite-scrolling a partial list. */}
                 {!searching &&
                   searchResults.__total > searchResults.length && (
                   <div className="mt-2 small text-secondary fst-italic">
@@ -741,8 +739,8 @@ export const Friends = () => {
             ) : (
               <Row className="g-3 mt-1">
                 {filteredFriends.map((f) => {
-                  // Tanda 7A — primera frase de la descripción del amigo
-                  // (el backend ahora incluye bio en /friends).
+                  // Batch 7A — first sentence of the friend's description
+                  // (the backend now includes bio in /friends).
                   const bioLine = firstSentence(f.friend?.bio);
                   return (
                   <Col md={6} lg={4} key={f.id}>
@@ -754,10 +752,10 @@ export const Friends = () => {
                           className="stretched-link"
                           aria-label={`Open ${f.friend.username}'s profile`}
                         />
-                        {/* Avatar real si el amigo subió foto; si no,
-                            iniciales sobre gradiente como antes.
-                            Tanda 7C: el aro toma el color del nivel de
-                            actividad del amigo (reward visible). */}
+                        {/* Real avatar if the friend uploaded a photo; if
+                            not, initials on a gradient as before.
+                            Batch 7C: the ring takes the colour of the
+                            friend's activity level (visible reward). */}
                         {f.friend.profile_picture_url ? (
                           <img
                             src={f.friend.profile_picture_url}

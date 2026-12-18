@@ -1,6 +1,6 @@
 /* src/front/components/mapview.css
    ────────────────────────────────────────────────────────────────────
-   Tanda 7G2 — Migración Leaflet → MapLibre GL.
+   Batch 7G2 — Migration from Leaflet to MapLibre GL.
 
    Marker visual is 100% INLINE inside the DOM element built by
    MarkerAvatar.createMarkerAvatarElement(). This file deliberately does
@@ -16,7 +16,7 @@
      - .sq-map-wrapper          — map container wrapper
      - .sq-maplibre-container   — MapLibre canvas host
      - @keyframes sq-user-pulse — the "you are here" pulsing ring
-     - dark-theme tweaks for the MapLibre navigation control
+     - theme tweaks for the MapLibre navigation control
    ──────────────────────────────────────────────────────────────────── */
 
 .map-page {
@@ -42,8 +42,8 @@
   width: 100%;
 }
 
-/* Crosshair sobre el canvas: señal de "click para crear evento",
-   igual que hacía el cursor del contenedor Leaflet. */
+/* Crosshair over the canvas: the "click to create an event" cue,
+   just like the Leaflet container's cursor used to be. */
 .sq-maplibre-container .maplibregl-canvas-container {
   cursor: crosshair;
 }
@@ -55,9 +55,9 @@
   100% { transform: scale(1.6); opacity: 0;   }
 }
 
-/* ── Navigation control (zoom / brújula) en tema oscuro ──
-   Por defecto MapLibre lo pinta blanco; lo integramos con la paleta
-   de la app (mismos tonos que navbar / cards). */
+/* ── Navigation control (zoom / compass) themed ──
+   MapLibre paints it white by default; we blend it into the app's
+   palette (same tones as the navbar / cards). */
 .maplibregl-ctrl-group {
   background: rgba(var(--sq-bg-rgb), 0.92) !important;
   border: 1px solid var(--sq-line);
@@ -70,7 +70,8 @@
 .maplibregl-ctrl-group button + button {
   border-top: 1px solid var(--sq-line) !important;
 }
-/* Iconos (SVG embebidos como background) en claro para fondo oscuro. */
+/* Icons (SVGs embedded as backgrounds) flipped light on dark screens
+   (--sq-icon-invert in theme.css; no change in the light theme). */
 .maplibregl-ctrl button .maplibregl-ctrl-icon {
   filter: var(--sq-icon-invert);
 }

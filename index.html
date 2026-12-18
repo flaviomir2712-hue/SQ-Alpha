@@ -5,36 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
     <!-- ════════════════════════════════════════════════════════════════
-         SEO — Multilingüe (ES + EN)
-         Keywords objetivo: red social, social network, eventos, events,
+         SEO — Multilingual (ES + EN)
+         Target keywords: red social, social network, eventos, events,
          side quest, sidequest, amigos, friends, encuentros, meetups,
          planes, plans, vida real, real life, organización, organize,
          movimiento, movement, gestión, manage, app, around me, cerca.
 
-         IMPORTANTE: index.html es lo único que Google ve sin renderizar
-         JS. Para títulos/descripciones POR RUTA, instalar react-helmet
-         -async en el futuro y poner <Helmet> en cada page.
+         IMPORTANT: index.html is the only thing Google sees without
+         rendering JS. For PER-ROUTE titles/descriptions, install
+         react-helmet-async in the future and put <Helmet> in each page.
          ════════════════════════════════════════════════════════════════ -->
 
-    <!-- ── Title (≤60 chars ideal; aquí 58) ── -->
+    <!-- ── Title (≤60 chars ideal; this one is 58) ── -->
     <title>SideQuest — Social network for real life events &amp; friends</title>
 
     <!-- ── Description (155-160 chars ideal) ──
-         Texto en EN con términos que también matchean búsquedas en ES
+         English text with terms that also match Spanish searches
          (eventos, amigos, planes, vida real ↔ events, friends, plans,
-         real life). Google traduce el contexto entre idiomas razonablemente
-         bien si el contenido tiene términos universales como "SideQuest". -->
+         real life). Google translates context across languages reasonably
+         well when the content has universal terms like "SideQuest". -->
     <meta name="description" content="SideQuest is the social network for the real world. Find or create events, meetups and plans around you. Connect with friends, organize, and move from screens to streets." />
 
-    <!-- ── Keywords (Google ya no las usa, pero Bing y otros sí; harmless) ──
-         Mezcla intencional EN+ES+FR para SEO multilingüe. -->
+    <!-- ── Keywords (Google no longer uses them, but Bing and others do; harmless) ──
+         Deliberate EN+ES+FR mix for multilingual SEO. -->
     <meta name="keywords" content="SideQuest, side quest, social network, red social, real life, vida real, events, eventos, evenements, meetups, encuentros, friends, amigos, amis, plans, planes, organize, organization, organización, gestion, gestión, movement, movimiento, mouvement, around me, cerca, near me, app, mobile app, app social, social app, community, comunidad, communauté" />
 
-    <!-- ── Idioma + variantes geográficas ──
-         hreflang le dice a Google que tienes versiones por idioma.
-         Aunque ahora la UI es bilingüe (mezcla EN/ES), declaramos
-         "x-default" como fallback universal. Si añades versiones
-         oficiales por idioma, añade /es/, /en/, /fr/ aquí. -->
+    <!-- ── Language + regional variants ──
+         hreflang tells Google you have per-language versions.
+         Although the UI is currently bilingual (EN/ES mix), we declare
+         "x-default" as the universal fallback. If you add official
+         per-language versions, add /es/, /en/, /fr/ here. -->
     <link rel="alternate" hreflang="x-default" href="https://sidequest.app/" />
     <link rel="alternate" hreflang="en" href="https://sidequest.app/" />
     <link rel="alternate" hreflang="es" href="https://sidequest.app/" />
@@ -46,14 +46,14 @@
     <!-- Google-specific robot directives -->
     <meta name="googlebot" content="index,follow" />
 
-    <!-- ── Color del chrome del navegador en móvil ── -->
+    <!-- ── Browser chrome colour on mobile ── -->
     <meta name="theme-color" content="#0d0c15" />
     <meta name="color-scheme" content="light dark" />
 
-    <!-- ── Tema claro / oscuro ANTES del primer pintado ──
-         Lee la preferencia guardada (System / Light / Dark) y la del
-         móvil, y marca <html data-theme> para que no haya un destello
-         del tema equivocado. La lógica completa vive en
+    <!-- ── Light / dark theme BEFORE the first paint ──
+         Reads the saved preference (System / Light / Dark) and the
+         phone's setting, and sets <html data-theme> so there's no
+         flash of the wrong theme. The full logic lives in
          src/front/services/theme.js. -->
     <script>
       (function () {
@@ -103,15 +103,15 @@
     <meta name="twitter:image:alt" content="SideQuest — A social network for the real world" />
 
     <!-- ════════════════════════════════════════════════════════════════
-         Schema.org JSON-LD — Rich Results para Google
-         Le decimos a Google QUÉ ES esta app, no sólo cómo se llama.
-         Esto es lo que dispara los "knowledge panels" y enriquece la
-         tarjeta en los resultados (logo, link al sitio, redes sociales).
+         Schema.org JSON-LD — Rich Results for Google
+         We tell Google WHAT this app is, not just what it's called.
+         This is what triggers "knowledge panels" and enriches the
+         card in the results (logo, site link, social profiles).
 
-         Tipos usados:
-           - Organization      → la empresa SideQuest
-           - WebApplication    → la app en sí
-           - WebSite           → con SearchAction si añades búsqueda
+         Types used:
+           - Organization      → the SideQuest company
+           - WebApplication    → the app itself
+           - WebSite           → with SearchAction if you add search
          ════════════════════════════════════════════════════════════════ -->
     <script type="application/ld+json">
     {
@@ -167,7 +167,7 @@
     </script>
 
     <!-- ════════════════════════════════════════════════════════════════
-         DEPENDENCIAS EXTERNAS (sin cambios)
+         EXTERNAL DEPENDENCIES (unchanged)
          ════════════════════════════════════════════════════════════════ -->
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
@@ -185,10 +185,10 @@
   </head>
 
   <body>
-    <!-- ── FALLBACK SIN JS ──
-         Si JS está desactivado o falla, Google y los visitantes ven
-         este contenido en vez de una página vacía. Mejora SEO en
-         indexación inicial y accesibilidad. -->
+    <!-- ── NO-JS FALLBACK ──
+         If JS is disabled or fails, Google and visitors see this
+         content instead of an empty page. Improves SEO on initial
+         indexing and accessibility. -->
     <noscript>
       <div style="padding:2rem; max-width:640px; margin:0 auto; color:var(--sq-text, #17162a); font-family:-apple-system,sans-serif;">
         <h1 style="color:var(--sq-text-strong, #17162a);">SideQuest</h1>

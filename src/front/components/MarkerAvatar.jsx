@@ -1,8 +1,8 @@
-// Tanda 7G2 — Migración a MapLibre: este módulo ya no depende de
-// Leaflet. createMarkerAvatar (que devolvía un L.divIcon) se sustituye
-// por createMarkerAvatarElement, que devuelve un ELEMENTO DOM real con
-// exactamente el mismo HTML/estilos inline — maplibregl.Marker acepta
-// un elemento custom directamente ({ element, anchor: "bottom" }).
+// Batch 7G2 — Migration to MapLibre: this module no longer depends on
+// Leaflet. createMarkerAvatar (which returned an L.divIcon) is replaced
+// by createMarkerAvatarElement, which returns a real DOM ELEMENT with
+// exactly the same HTML/inline styles — maplibregl.Marker accepts a
+// custom element directly ({ element, anchor: "bottom" }).
 
 // Fallback shown when neither the event nor its creator has a picture.
 // Asset must live in /public/ so Vite serves it at the root URL.
@@ -34,7 +34,7 @@ const initialLetter = (event) => {
 };
 
 /**
- * Build the marker DOM element. Layout (idéntico a la era Leaflet):
+ * Build the marker DOM element. Layout (identical to the Leaflet era):
  *
  *   [tooltip ↑ — visible only on :hover, ergonomic, fades]
  *        ⭕ avatar (event/creator/logo)
@@ -55,9 +55,9 @@ const initialLetter = (event) => {
  * The :hover rule MUST come from a stylesheet (CSS files don't run
  * inline), so it lives in Mapview.jsx via a <style> block.
  *
- * El anclaje al fondo-centro del avatar lo da MapLibre con
- * { anchor: "bottom" } al crear el Marker (equivalente al iconAnchor
- * [size/2, size] de Leaflet).
+ * The anchoring to the avatar's bottom-centre comes from MapLibre via
+ * { anchor: "bottom" } when the Marker is created (equivalent to
+ * Leaflet's iconAnchor [size/2, size]).
  */
 export const createMarkerAvatarElement = (event, size = 56, goingCount = 0, tooltipText = "") => {
   // Accept either an event object OR a plain URL string (back-compat with
@@ -66,15 +66,15 @@ export const createMarkerAvatarElement = (event, size = 56, goingCount = 0, tool
   const letter   = typeof event === "string" ? "?" : initialLetter(event);
 
   // === Inline styles ===
-  // OJO (anclaje exacto): el wrapper NO debe llevar `position` inline.
-  // MapLibre convierte este elemento en el marcador y le aplica su
-  // clase .maplibregl-marker { position: absolute } + un transform de
-  // posicionamiento. Un `position: relative` inline PISA esa clase,
-  // deja el marcador en flujo normal y el translate parte de una base
-  // incorrecta → los avatares se desplazan de su lat/lng real (cada
-  // vez más visible al alejar el zoom). Los hijos absolutos (pill,
-  // tooltip) siguen anclando bien: position:absolute del marcador
-  // también crea contexto de posicionamiento.
+  // NOTE (exact anchoring): the wrapper must NOT have an inline `position`.
+  // MapLibre turns this element into the marker and applies its
+  // .maplibregl-marker { position: absolute } class + a positioning
+  // transform. An inline `position: relative` OVERRIDES that class,
+  // leaves the marker in normal flow and the translate starts from the
+  // wrong base → avatars drift from their real lat/lng (more visible
+  // the further you zoom out). The absolute children (pill, tooltip)
+  // still anchor fine: the marker's position:absolute also creates a
+  // positioning context.
   const wrapStyle =
     `width:${size}px;height:${size}px;` +
     `display:flex;align-items:flex-start;justify-content:center;` +
@@ -125,9 +125,9 @@ export const createMarkerAvatarElement = (event, size = 56, goingCount = 0, tool
     ? `<img src="${escapeHTML(imageUrl)}" alt="" loading="lazy" style="${imgStyle}" onerror="this.style.display='none';this.parentElement.innerHTML='${letter}';"/>`
     : `<span>${letter}</span>`;
 
-  // data-event-id permite a Mapview encontrar este marker por id desde
-  // fuera (querySelector). Lo usa la lógica de "two-tap to open" en
-  // móvil para añadir/quitar la clase `.peeked` del tooltip.
+  // data-event-id lets Mapview find this marker by id from outside
+  // (querySelector). The mobile "two-tap to open" logic uses it to
+  // add/remove the tooltip's `.peeked` class.
   const eventIdAttr = typeof event === "object" && event?.id != null
     ? ` data-event-id="${escapeHTML(String(event.id))}"`
     : "";

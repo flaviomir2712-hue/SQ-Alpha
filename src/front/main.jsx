@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-// Tanda 7D — instala el parche global de fetch (cookie httpOnly +
-// X-CSRF-TOKEN) ANTES de que cualquier componente llame al backend.
+// Batch 7D — installs the global fetch patch (httpOnly cookie +
+// X-CSRF-TOKEN) BEFORE any component calls the backend.
 import './services/auth'
 // Light / dark / system — sets <html data-theme> and follows the phone.
 import './services/theme'
@@ -11,11 +11,9 @@ import { router } from "./routes";  // Import the router configuration
 import { StoreProvider } from './hooks/useGlobalReducer';  // Import the StoreProvider for global state management
 import { BackendURL } from './components/BackendURL';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import 'leaflet/dist/leaflet.css';
 // Colour tokens (Evolved palette) for both themes — after Bootstrap so
 // its overrides win. Every colour in the app reads from here.
 import './theme.css';
-import { Register } from "./pages/Register.jsx";
 
 const Main = () => {
     

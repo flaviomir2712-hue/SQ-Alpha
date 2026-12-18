@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Container, Card, Button, Spinner, Badge, Alert } from "react-bootstrap";
+import { Card, Button, Spinner, Badge, Alert } from "react-bootstrap";
 import { FiUsers, FiBriefcase, FiCheckCircle } from "react-icons/fi";
 
 // =============================================================

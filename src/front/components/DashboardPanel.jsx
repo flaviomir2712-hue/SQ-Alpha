@@ -43,7 +43,6 @@ const CSS = `
   font-size: 0.72rem; letter-spacing: .07em; text-transform: uppercase;
   color: var(--sq-text-2); display: flex; align-items: center; gap: 6px; margin-bottom: 0.6rem;
 }
-.sq-dash-row { display: flex; align-items: center; justify-content: space-between; }
 .sq-dash-num { font-size: 1.5rem; font-weight: 700; color: var(--sq-text-strong); }
 .sq-bar { height: 10px; border-radius: 999px; background: var(--sq-bg); overflow: hidden; display: flex; }
 .sq-bar > span { display: block; height: 100%; }

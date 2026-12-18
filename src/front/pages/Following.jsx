@@ -35,12 +35,6 @@ const CSS = `
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .follow-card:hover { border-color: var(--sq-line-2); box-shadow: 0 8px 24px rgba(0,0,0,0.35); transform: translateY(-2px); }
-.follow-card-img { width: 100%; height: 130px; object-fit: cover; border-bottom: 1px solid var(--sq-line); }
-.follow-card-noimg {
-  width: 100%; height: 130px; background: var(--sq-bg);
-  display: flex; align-items: center; justify-content: center; color: var(--sq-line-2);
-  border-bottom: 1px solid var(--sq-line);
-}
 `;
 
 export const Following = () => {

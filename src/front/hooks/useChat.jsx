@@ -1,24 +1,24 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { api } from "../services/api";
-// Tanda 7F — el socket avisa de mensajes nuevos al instante; el polling
-// queda solo como red de seguridad.
-// Tanda 7T — typing indicator (sendTypingPing con throttle interno).
+// Batch 7F — the socket announces new messages instantly; polling
+// stays only as a safety net.
+// Batch 7T — typing indicator (sendTypingPing with internal throttle).
 import { getSocket, sendTypingPing } from "../services/socket";
 
-// Cuánto se muestra "@user is typing…" tras el último ping recibido.
+// How long "@user is typing…" shows after the last ping received.
 const TYPING_VISIBLE_MS = 3000;
 
-// Tanda 7F — antes 3s: el evento "chat:message" del socket refresca al
-// instante y este intervalo es solo fallback (socket caído, etc.).
+// Batch 7F — previously 3s: the socket's "chat:message" event refreshes
+// instantly and this interval is only a fallback (socket down, etc.).
 const POLL_INTERVAL = 15000;
 
 /**
- * Hook para gestionar UNA sala de chat abierta.
- * Usa los endpoints reales /chat/rooms/<id>/messages.
+ * Hook to manage ONE open chat room.
+ * Uses the real /chat/rooms/<id>/messages endpoints.
  *
- * sendMessage acepta:
- *   - sendMessage("hola")
- *   - sendMessage({ text: "hola" })
+ * sendMessage accepts:
+ *   - sendMessage("hi")
+ *   - sendMessage({ text: "hi" })
  *   - sendMessage({ media_url: "data:...", media_type: "image" })
  *   - sendMessage({ media_url: "data:...", media_type: "audio" })
  */
@@ -26,13 +26,13 @@ export const useChat = (roomId) => {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading]   = useState(false);
   const [sending, setSending]   = useState(false);
-  // Tanda 7T — username del miembro que está escribiendo (null = nadie).
+  // Batch 7T — username of the member who is typing (null = nobody).
   const [typingUser, setTypingUser] = useState(null);
   const typingTimerRef = useRef(null);
   const lastIdRef = useRef(0);
 
-  // Tanda 7T — lo llama el onChange del input del composer; el throttle
-  // vive en sendTypingPing (services/socket.js).
+  // Batch 7T — called by the composer input's onChange; the throttle
+  // lives in sendTypingPing (services/socket.js).
   const notifyTyping = useCallback(() => {
     if (roomId) sendTypingPing(roomId);
   }, [roomId]);
@@ -131,22 +131,22 @@ export const useChat = (roomId) => {
     markRead();
     const id = setInterval(fetchMessages, POLL_INTERVAL);
 
-    // Tanda 7F — tiempo real: si el ping es de ESTA sala, refetch
-    // inmediato + markRead (estamos con el hilo abierto, el mensaje
-    // queda leído al instante y el badge global no parpadea).
+    // Batch 7F — real time: if the ping is for THIS room, refetch
+    // immediately + markRead (we have the thread open, so the message
+    // is read instantly and the global badge doesn't flicker).
     const socket = getSocket();
     const onChatPing = (p) => {
       if (p && Number(p.room_id) === Number(roomId)) {
         fetchMessages();
         markRead();
-        // Un mensaje recibido apaga el "is typing…" de su autor.
+        // A received message switches off its author's "is typing…".
         setTypingUser(null);
       }
     };
     if (socket) socket.on("chat:message", onChatPing);
 
-    // Tanda 7T — typing indicator de los otros miembros de ESTA sala.
-    // Cada ping reinicia el temporizador de 3 s; sin pings, se apaga.
+    // Batch 7T — typing indicator for the other members of THIS room.
+    // Each ping restarts the 3 s timer; with no pings, it switches off.
     const onTyping = (p) => {
       if (!p || Number(p.room_id) !== Number(roomId)) return;
       setTypingUser(p.username || "Someone");
@@ -171,7 +171,7 @@ export const useChat = (roomId) => {
     messages, loading, sending,
     sendMessage, editMessage, deleteMessage,
     refetch: fetchMessages, markRead,
-    // Tanda 7T — typing indicator
+    // Batch 7T — typing indicator
     typingUser, notifyTyping,
   };
 };

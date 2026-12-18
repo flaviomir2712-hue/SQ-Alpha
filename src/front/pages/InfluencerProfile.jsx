@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Container, Row, Col, Card, Button, Form, Spinner, Alert, Badge } from "react-bootstrap";
 import {
   FiMapPin, FiMail, FiCalendar, FiClock, FiStar, FiArrowLeft,
-  FiImage, FiMessageCircle, FiEdit2, FiTrash2, FiUser, FiUserPlus, FiUserCheck, FiUsers, FiZap, FiPlus, FiShare2,
+  FiImage, FiMessageCircle, FiEdit2, FiTrash2, FiUserPlus, FiUserCheck, FiUsers, FiZap, FiPlus, FiShare2,
 } from "react-icons/fi";
 
 import { api } from "../services/api";
